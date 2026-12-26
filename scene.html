@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+<title>Motion Studio — Colab v4 Test Scene</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #090C12;
+    color: #F4F6FA;
+    font-family: "Inter", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 38%, #152236 0%, #090C12 72%);
+  }
+  #bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    display: block;
+  }
+  /* Reels 9:16 Safe Zone (80% title-safe, extra bottom clearance for Reels UI) */
+  #safe-zone {
+    position: absolute;
+    left: 108px;
+    right: 108px;
+    top: 210px;
+    bottom: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .top-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(244, 246, 250, 0.72);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(15, 23, 42, 0.65);
+  }
+  .badge-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #38BDF8;
+    box-shadow: 0 0 18px #38BDF8;
+  }
+  .temp-readout {
+    font-variant-numeric: tabular-nums;
+    font-size: 32px;
+    font-weight: 800;
+    color: #38BDF8;
+  }
+  .center-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 44px;
+    text-align: center;
+    will-change: transform, opacity;
+  }
+  .visual-ring {
+    width: 340px;
+    height: 340px;
+  }
+  #beat-kicker {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #38BDF8;
+  }
+  #beat-headline {
+    font-size: 92px;
+    font-weight: 900;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    color: #F4F6FA;
+    text-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    min-height: 220px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 18px 22px;
+  }
+  .word-chip {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 14px;
+    will-change: transform, opacity;
+  }
+  .word-chip.active {
+    color: #090C12;
+    background: #FF5E3A;
+    box-shadow: 0 10px 36px rgba(255, 94, 58, 0.45);
+  }
+  .word-chip.cryo.active {
+    color: #090C12;
+    background: #38BDF8;
+    box-shadow: 0 10px 36px rgba(56, 189, 248, 0.45);
+  }
+  .bottom-hud {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .hud-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(244, 246, 250, 0.58);
+    font-variant-numeric: tabular-nums;
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(244, 246, 250, 0.14);
+    overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38BDF8 0%, #FF5E3A 100%);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg-canvas" width="1080" height="1920"></canvas>
+
+  <div id="safe-zone">
+    <div class="top-meta">
+      <div class="badge">
+        <span class="badge-dot" id="badge-dot"></span>
+        <span id="badge-label">МЕТАЛЛУРГИЯ // 01</span>
+      </div>
+      <div class="temp-readout" id="temp-readout">-40°C</div>
+    </div>
+
+    <div class="center-hero" id="center-hero">
+      <svg class="visual-ring" viewBox="0 0 340 340" aria-hidden="true">
+        <defs>
+          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38BDF8" />
+            <stop offset="100%" stop-color="#FF5E3A" />
+          </linearGradient>
+        </defs>
+        <circle cx="170" cy="170" r="142" fill="none" stroke="rgba(244,246,250,0.12)" stroke-width="4" />
+        <circle id="ring-arc" cx="170" cy="170" r="142" fill="none" stroke="url(#ringGrad)" stroke-width="10"
+                stroke-linecap="round" stroke-dasharray="892" stroke-dashoffset="892" transform="rotate(-90 170 170)" />
+        <g id="lattice-group" transform="translate(170 170)">
+          <polygon id="hex-outer" points="0,-86 74,-43 74,43 0,86 -74,43 -74,-43"
+                   fill="rgba(56,189,248,0.08)" stroke="#38BDF8" stroke-width="4" />
+          <polygon id="hex-inner" points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"
+                   fill="rgba(255,94,58,0.14)" stroke="#FF5E3A" stroke-width="4" />
+          <line id="crack-line" x1="-64" y1="-34" x2="64" y2="34" stroke="#FF5E3A" stroke-width="5"
+                stroke-linecap="round" stroke-dasharray="150" stroke-dashoffset="150" />
+        </g>
+      </svg>
+
+      <div id="beat-kicker">ПАРАДОКС ПРОЧНОСТИ</div>
+      <div id="beat-headline"></div>
+    </div>
+
+    <div class="bottom-hud">
+      <div class="hud-row">
+        <span id="phase-label">ФАЗА 01 / ХРУПКОСТЬ</span>
+        <span id="time-label">00.00s</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  const centerHero = document.getElementById('center-hero');
+  const beatKicker = document.getElementById('beat-kicker');
+  const beatHeadline = document.getElementById('beat-headline');
+  const tempReadout = document.getElementById('temp-readout');
+  const badgeDot = document.getElementById('badge-dot');
+  const badgeLabel = document.getElementById('badge-label');
+  const phaseLabel = document.getElementById('phase-label');
+  const timeLabel = document.getElementById('time-label');
+  const progressFill = document.getElementById('progress-fill');
+  const ringArc = document.getElementById('ring-arc');
+  const latticeGroup = document.getElementById('lattice-group');
+  const hexOuter = document.getElementById('hex-outer');
+  const hexInner = document.getElementById('hex-inner');
+  const crackLine = document.getElementById('crack-line');
+
+  const FALLBACK_WORDS = [
+    { word: 'Любое', start: 0.00, end: 0.42 },
+    { word: 'упрочнение', start: 0.42, end: 1.05 },
+    { word: 'стали', start: 1.05, end: 1.50 },
+    { word: 'делает', start: 1.50, end: 1.92 },
+    { word: 'её', start: 1.92, end: 2.15 },
+    { word: 'хрупкой', start: 2.15, end: 2.70 },
+    { word: 'на', start: 2.70, end: 2.88 },
+    { word: 'морозе.', start: 2.88, end: 3.45 },
+    { word: 'Но', start: 3.65, end: 3.88 },
+    { word: 'есть', start: 3.88, end: 4.18 },
+    { word: 'одна', start: 4.18, end: 4.55 },
+    { word: 'лазейка.', start: 4.55, end: 5.20 }
+  ];
+
+  // Deterministic pseudo-random particles (no Math.random per frame)
+  const PARTICLES = Array.from({ length: 48 }, (_, i) => {
+    const s = Math.sin(i * 12.9898) * 43758.5453;
+    const r1 = s - Math.floor(s);
+    const s2 = Math.sin((i + 71) * 78.233) * 43758.5453;
+    const r2 = s2 - Math.floor(s2);
+    const s3 = Math.sin((i + 193) * 39.346) * 43758.5453;
+    const r3 = s3 - Math.floor(s3);
+    return {
+      x: r1 * 1080,
+      y: r2 * 1920,
+      r: 2 + r3 * 4.5,
+      vy: 28 + r1 * 64,
+      vx: (r2 - 0.5) * 26,
+      alpha: 0.16 + r3 * 0.42
+    };
+  });
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  // Critically underdamped spring curve for snappy overshoot
+  function springOut(u) {
+    const x = clamp(u, 0, 1);
+    if (x === 0 || x === 1) return x;
+    return 1 - Math.exp(-7.5 * x) * Math.cos(11.5 * x);
+  }
+
+  function groupBeats(words) {
+    // Group into kinetic chunks of 2-4 words so on-screen text stays within 1-7 words per beat
+    const beats = [];
+    let current = [];
+    for (let i = 0; i < words.length; i++) {
+      current.push(words[i]);
+      const endsSentence = /[.!?]$/.test(words[i].word || '');
+      if (current.length >= 3 || endsSentence || i === words.length - 1) {
+        beats.push({
+          words: current,
+          start: current[0].start,
+          end: current[current.length - 1].end
+        });
+        current = [];
+      }
+    }
+    return beats;
+  }
+
+  function drawBackground(t, duration, isRevealPhase) {
+    const p = clamp(t / Math.max(duration, 0.1), 0, 1);
+    ctx.clearRect(0, 0, 1080, 1920);
+
+    // Subtle moving atmospheric gradient (Gate G2: zero static frames)
+    const cx = 540 + Math.sin(t * 0.85) * 90;
+    const cy = 720 + Math.cos(t * 0.65) * 70;
+    const grad = ctx.createRadialGradient(cx, cy, 40, 540, 960, 1180);
+    if (isRevealPhase) {
+      grad.addColorStop(0, 'rgba(255, 94, 58, 0.24)');
+      grad.addColorStop(0.45, 'rgba(22, 34, 56, 0.55)');
+      grad.addColorStop(1, '#090C12');
+    } else {
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+      grad.addColorStop(0.45, 'rgba(18, 30, 48, 0.55)');
+      grad.addColorStop(1, '#090C12');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    // Precision technical grid with slow vertical camera drift
+    const gridSize = 90;
+    const offsetY = (t * 28) % gridSize;
+    ctx.strokeStyle = 'rgba(244, 246, 250, 0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= 1080; x += gridSize) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 1920);
+    }
+    for (let y = offsetY; y <= 1920; y += gridSize) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(1080, y);
+    }
+    ctx.stroke();
+
+    // Deterministic drifting crystalline particles
+    for (let i = 0; i < PARTICLES.length; i++) {
+      const pt = PARTICLES[i];
+      const px = ((pt.x + pt.vx * t) % 1080 + 1080) % 1080;
+      const py = ((pt.y - pt.vy * t) % 1920 + 1920) % 1920;
+      ctx.fillStyle = isRevealPhase
+        ? `rgba(255, 130, 92, ${pt.alpha})`
+        : `rgba(125, 211, 252, ${pt.alpha})`;
+      ctx.beginPath();
+      ctx.arc(px, py, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle scanline accent driven by progress
+    const scanY = 180 + p * 1560;
+    const scanGrad = ctx.createLinearGradient(0, scanY - 60, 0, scanY + 60);
+    scanGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    scanGrad.addColorStop(0.5, isRevealPhase ? 'rgba(255, 94, 58, 0.12)' : 'rgba(56, 189, 248, 0.10)');
+    scanGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = scanGrad;
+    ctx.fillRect(0, scanY - 60, 1080, 120);
+  }
+
+  window.renderAt = function renderAt(t, wordsArg) {
+    const time = Number.isFinite(t) ? Math.max(0, t) : 0;
+    const words = (Array.isArray(wordsArg) && wordsArg.length > 0)
+      ? wordsArg
+      : ((Array.isArray(window.WORDS) && window.WORDS.length > 0) ? window.WORDS : FALLBACK_WORDS);
+
+    const lastWordEnd = words.length ? (words[words.length - 1].end || 5.2) : 5.2;
+    const duration = (typeof window.DURATION === 'number' && window.DURATION > 0)
+      ? window.DURATION
+      : Math.max(5.5, lastWordEnd + 0.3);
+
+    const progress = clamp(time / duration, 0, 1);
+    const beats = groupBeats(words);
+
+    // Find active beat
+    let activeBeatIdx = 0;
+    for (let i = 0; i < beats.length; i++) {
+      if (time >= beats[i].start - 0.05) {
+        activeBeatIdx = i;
+      }
+    }
+    const beat = beats[activeBeatIdx] || beats[0];
+    const isRevealPhase = activeBeatIdx === beats.length - 1 && beats.length > 1;
+
+    // 1. Background canvas
+    drawBackground(time, duration, isRevealPhase);
+
+    // 2. Top metadata & temperature counter
+    const tempVal = Math.round(-20 - 45 * Math.sin(progress * Math.PI * 0.85));
+    tempReadout.textContent = `${tempVal}°C`;
+    tempReadout.style.color = isRevealPhase ? '#FF5E3A' : '#38BDF8';
+    badgeDot.style.background = isRevealPhase ? '#FF5E3A' : '#38BDF8';
+    badgeDot.style.boxShadow = isRevealPhase ? '0 0 18px #FF5E3A' : '0 0 18px #38BDF8';
+    badgeLabel.textContent = isRevealPhase ? 'ЛАЗЕЙКА // 02' : 'МЕТАЛЛУРГИЯ // 01';
+    beatKicker.textContent = isRevealPhase ? 'РЕШЕНИЕ НАЙДЕНО' : 'ПАРАДОКС ПРОЧНОСТИ';
+    beatKicker.style.color = isRevealPhase ? '#FF5E3A' : '#38BDF8';
+
+    // 3. Geometric lattice + subtle continuous camera push
+    const ringLen = 892;
+    ringArc.setAttribute('stroke-dashoffset', (ringLen * (1 - progress)).toFixed(2));
+    const rotOuter = time * 18;
+    const rotInner = -time * 32;
+    const pulse = 1 + Math.sin(time * 3.6) * 0.035;
+    latticeGroup.setAttribute('transform', `translate(170 170) scale(${pulse.toFixed(4)})`);
+    hexOuter.setAttribute('transform', `rotate(${rotOuter.toFixed(2)})`);
+    hexInner.setAttribute('transform', `rotate(${rotInner.toFixed(2)})`);
+
+    // Crack draws in during cold/brittle phase, heals during loophole reveal
+    const crackAmt = isRevealPhase
+      ? clamp(1 - (time - beat.start) / 0.35, 0, 1)
+      : clamp((progress - 0.25) / 0.35, 0, 1);
+    crackLine.setAttribute('stroke-dashoffset', (150 * (1 - crackAmt)).toFixed(2));
+
+    // 4. Kinetic beat entry with spring physics + subtle camera push
+    const beatElapsed = Math.max(0, time - beat.start);
+    const enterSpring = springOut(beatElapsed / 0.38);
+    const cameraScale = 1 + progress * 0.045;
+    const translateY = (1 - enterSpring) * 46;
+    centerHero.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${cameraScale.toFixed(4)})`;
+
+    // Render words inside current beat with active-word highlight
+    const html = beat.words.map((w, idx) => {
+      const isActive = time >= w.start && time <= w.end + 0.06;
+      const wSpring = springOut((time - w.start) / 0.24);
+      const scale = isActive ? (1 + 0.08 * wSpring) : 1;
+      const cls = `word-chip ${isRevealPhase ? '' : 'cryo'} ${isActive ? 'active' : ''}`;
+      return `<span class="${cls}" style="transform: scale(${scale.toFixed(4)})">${w.word}</span>`;
+    }).join('');
+    beatHeadline.innerHTML = html;
+
+    // 5. Bottom HUD
+    phaseLabel.textContent = isRevealPhase ? 'ФАЗА 02 / РЕШЕНИЕ' : 'ФАЗА 01 / ХРУПКОСТЬ';
+    timeLabel.textContent = `${time.toFixed(2)}s / ${duration.toFixed(2)}s`;
+    progressFill.style.width = `${(progress * 100).toFixed(2)}%`;
+  };
+
+  // Render deterministic initial frame immediately
+  window.renderAt(0, window.WORDS || FALLBACK_WORDS);
+})();
+</script>
+</body>
+</html>
