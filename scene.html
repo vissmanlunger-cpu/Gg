@@ -3,425 +3,1965 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
-<title>Motion Studio — Colab v4 Test Scene</title>
+<title>Парадокс стали — Swiss-Editorial Science (Colab v4)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Inter:wght@700;800&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet" />
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
   html, body {
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background: #090C12;
-    color: #F4F6FA;
-    font-family: "Inter", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+    background: #0B0F14;
+    color: #F5F7FA;
+    font-family: "Montserrat", "Inter", "DejaVu Sans", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
   }
   #stage {
     position: relative;
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 38%, #152236 0%, #090C12 72%);
+    background: #0B0F14;
   }
-  #bg-canvas {
+  #scene-canvas {
     position: absolute;
     inset: 0;
     width: 1080px;
     height: 1920px;
     display: block;
   }
-  /* Reels 9:16 Safe Zone (80% title-safe, extra bottom clearance for Reels UI) */
-  #safe-zone {
+
+  /* Top progress bar strictly at Y=205, X:108..972 */
+  #progress-wrap {
     position: absolute;
     left: 108px;
-    right: 108px;
-    top: 210px;
-    bottom: 360px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    top: 205px;
+    width: 864px;
+    height: 2px;
+    background: rgba(245, 247, 250, 0.10);
     pointer-events: none;
+    z-index: 20;
   }
-  .top-meta {
+  #progress-bar {
+    position: relative;
+    height: 2px;
+    width: 0%;
+    background: #FF6B35;
+  }
+  #progress-tip {
+    position: absolute;
+    right: -3px;
+    top: -2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #F5F7FA;
+    box-shadow: 0 0 12px #FF6B35;
+  }
+
+  /* Strict Title Safe Container: X 108..972 (width 864), Y 220..1540 (height 1320) */
+  #safe-frame {
+    position: absolute;
+    left: 108px;
+    top: 220px;
+    width: 864px;
+    height: 1320px;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  /* Top telemetry strip (inside safe zone: Y 226..270) */
+  #telemetry-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 24px;
-    font-weight: 700;
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-weight: 500;
+    font-size: 22px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgba(244, 246, 250, 0.72);
+    color: rgba(245, 247, 250, 0.68);
+    font-variant-numeric: tabular-nums;
   }
-  .badge {
+  #kicker-text {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 22px;
-    border-radius: 999px;
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    background: rgba(15, 23, 42, 0.65);
   }
-  .badge-dot {
-    width: 12px;
-    height: 12px;
+  #kicker-dot {
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: #38BDF8;
-    box-shadow: 0 0 18px #38BDF8;
+    background: #FF6B35;
+    box-shadow: 0 0 14px #FF6B35;
   }
-  .temp-readout {
-    font-variant-numeric: tabular-nums;
-    font-size: 32px;
-    font-weight: 800;
-    color: #38BDF8;
+  #telemetry-right {
+    color: rgba(245, 247, 250, 0.52);
   }
-  .center-hero {
+
+  /* Editorial Header Block (Y 290..540 in canvas coords => top 70..320 inside safe-frame) */
+  #header-block {
+    position: absolute;
+    left: 0;
+    width: 864px;
+    top: 72px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 44px;
-    text-align: center;
+    align-items: flex-start;
+    gap: 6px;
     will-change: transform, opacity;
   }
-  .visual-ring {
-    width: 340px;
-    height: 340px;
-  }
-  #beat-kicker {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: #38BDF8;
-  }
-  #beat-headline {
-    font-size: 92px;
-    font-weight: 900;
+  .headline-sans {
+    font-family: "Montserrat", "Inter", "DejaVu Sans", sans-serif;
+    font-weight: 800;
+    font-size: 64px;
     line-height: 1.04;
     letter-spacing: -0.03em;
-    color: #F4F6FA;
-    text-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
-    min-height: 220px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 18px 22px;
+    color: #F5F7FA;
+    max-width: 864px;
+    white-space: nowrap;
   }
-  .word-chip {
-    display: inline-block;
-    padding: 6px 14px;
-    border-radius: 14px;
-    will-change: transform, opacity;
+  .headline-accent {
+    font-family: "Cormorant Garamond", "Georgia", serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 90px;
+    line-height: 0.96;
+    letter-spacing: -0.015em;
+    color: #FF6B35;
+    max-width: 864px;
+    white-space: nowrap;
   }
-  .word-chip.active {
-    color: #090C12;
-    background: #FF5E3A;
-    box-shadow: 0 10px 36px rgba(255, 94, 58, 0.45);
-  }
-  .word-chip.cryo.active {
-    color: #090C12;
-    background: #38BDF8;
-    box-shadow: 0 10px 36px rgba(56, 189, 248, 0.45);
-  }
-  .bottom-hud {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-  .hud-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: rgba(244, 246, 250, 0.58);
+  #temp-block {
+    margin-top: 8px;
+    display: none;
+    align-items: baseline;
+    gap: 20px;
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
     font-variant-numeric: tabular-nums;
   }
-  .progress-track {
-    width: 100%;
-    height: 8px;
-    border-radius: 999px;
-    background: rgba(244, 246, 250, 0.14);
+  #temp-value {
+    font-size: 56px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #38BDF8;
+  }
+  #temp-status {
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(245, 247, 250, 0.56);
+  }
+
+  /* Beat 5 Centered Punchline around 1px hairline at exact canvas Y=920 (safe-frame top=700) */
+  #punchline-block {
+    position: absolute;
+    left: 0;
+    width: 864px;
+    top: 0;
+    height: 1320px;
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: 432px 700px;
+  }
+  .punch-mask-top {
+    position: absolute;
+    left: 0;
+    width: 864px;
+    top: 560px;
+    height: 140px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .punch-mask-bottom {
+    position: absolute;
+    left: 0;
+    width: 864px;
+    top: 701px;
+    height: 150px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  #punch-top {
+    font-family: "Montserrat", "Inter", "DejaVu Sans", sans-serif;
+    font-weight: 800;
+    font-size: 72px;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: #F5F7FA;
+    padding-bottom: 24px;
+    white-space: nowrap;
+  }
+  #punch-hairline {
+    position: absolute;
+    left: 0;
+    top: 700px;
+    width: 864px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(245, 247, 250, 0.08) 0%, rgba(255, 107, 53, 0.94) 50%, rgba(245, 247, 250, 0.08) 100%);
+    transform-origin: center center;
+  }
+  #punch-bottom {
+    font-family: "Cormorant Garamond", "Georgia", serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 92px;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    color: #FF6B35;
+    padding-top: 20px;
+    text-shadow: 0 0 42px rgba(255, 107, 53, 0.35);
+    white-space: nowrap;
+  }
+
+  /* Dynamic Subtitles strictly in Y 1460..1540 (safe-frame top 1240..1320), X 108..972 */
+  #subtitle-zone {
+    position: absolute;
+    left: 0;
+    width: 864px;
+    top: 1240px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
     overflow: hidden;
   }
-  #progress-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #38BDF8 0%, #FF5E3A 100%);
+  .sub-word {
+    display: inline-block;
+    font-family: "Montserrat", "Inter", "DejaVu Sans", sans-serif;
+    font-weight: 700;
+    font-size: 38px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: rgba(245, 247, 250, 0.42);
+    transform-origin: center center;
+    white-space: nowrap;
+  }
+  .sub-word.spoken {
+    color: rgba(245, 247, 250, 0.80);
+  }
+  .sub-word.active {
+    font-weight: 800;
+  }
+
+  /* Subtle grain canvas on top of everything (3% film texture, shifts every frame) */
+  #grain-canvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    pointer-events: none;
+    z-index: 30;
   }
 </style>
 </head>
 <body>
 <div id="stage">
-  <canvas id="bg-canvas" width="1080" height="1920"></canvas>
+  <canvas id="scene-canvas" width="1080" height="1920"></canvas>
 
-  <div id="safe-zone">
-    <div class="top-meta">
-      <div class="badge">
-        <span class="badge-dot" id="badge-dot"></span>
-        <span id="badge-label">МЕТАЛЛУРГИЯ // 01</span>
-      </div>
-      <div class="temp-readout" id="temp-readout">-40°C</div>
-    </div>
-
-    <div class="center-hero" id="center-hero">
-      <svg class="visual-ring" viewBox="0 0 340 340" aria-hidden="true">
-        <defs>
-          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#38BDF8" />
-            <stop offset="100%" stop-color="#FF5E3A" />
-          </linearGradient>
-        </defs>
-        <circle cx="170" cy="170" r="142" fill="none" stroke="rgba(244,246,250,0.12)" stroke-width="4" />
-        <circle id="ring-arc" cx="170" cy="170" r="142" fill="none" stroke="url(#ringGrad)" stroke-width="10"
-                stroke-linecap="round" stroke-dasharray="892" stroke-dashoffset="892" transform="rotate(-90 170 170)" />
-        <g id="lattice-group" transform="translate(170 170)">
-          <polygon id="hex-outer" points="0,-86 74,-43 74,43 0,86 -74,43 -74,-43"
-                   fill="rgba(56,189,248,0.08)" stroke="#38BDF8" stroke-width="4" />
-          <polygon id="hex-inner" points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"
-                   fill="rgba(255,94,58,0.14)" stroke="#FF5E3A" stroke-width="4" />
-          <line id="crack-line" x1="-64" y1="-34" x2="64" y2="34" stroke="#FF5E3A" stroke-width="5"
-                stroke-linecap="round" stroke-dasharray="150" stroke-dashoffset="150" />
-        </g>
-      </svg>
-
-      <div id="beat-kicker">ПАРАДОКС ПРОЧНОСТИ</div>
-      <div id="beat-headline"></div>
-    </div>
-
-    <div class="bottom-hud">
-      <div class="hud-row">
-        <span id="phase-label">ФАЗА 01 / ХРУПКОСТЬ</span>
-        <span id="time-label">00.00s</span>
-      </div>
-      <div class="progress-track">
-        <div id="progress-fill"></div>
-      </div>
-    </div>
+  <div id="progress-wrap">
+    <div id="progress-bar"><div id="progress-tip"></div></div>
   </div>
+
+  <div id="safe-frame">
+    <div id="telemetry-row">
+      <div id="kicker-text">
+        <span id="kicker-dot"></span>
+        <span id="kicker-label">01 / ПАРАДОКС СТАЛИ</span>
+      </div>
+      <div id="telemetry-right">HRC 62 // 9:16</div>
+    </div>
+
+    <div id="header-block">
+      <div id="headline-main" class="headline-sans">ПРОЧНЕЕ — ЗНАЧИТ</div>
+      <div id="headline-accent" class="headline-accent">хрупче?</div>
+      <div id="temp-block">
+        <span id="temp-value">+20°C</span>
+        <span id="temp-status">ДИСЛОКАЦИИ ПОДВИЖНЫ</span>
+      </div>
+    </div>
+
+    <div id="punchline-block">
+      <div class="punch-mask-top"><div id="punch-top">МЕЛКОЕ ЗЕРНО</div></div>
+      <div id="punch-hairline"></div>
+      <div class="punch-mask-bottom"><div id="punch-bottom">ломает трещину</div></div>
+    </div>
+
+    <div id="subtitle-zone"></div>
+  </div>
+
+  <canvas id="grain-canvas" width="1080" height="1920"></canvas>
 </div>
 
 <script>
 (function () {
-  const canvas = document.getElementById('bg-canvas');
+  'use strict';
+
+  const W = 1080;
+  const H = 1920;
+  const SAFE_L = 108;
+  const SAFE_R = 972;
+  const SAFE_W = SAFE_R - SAFE_L; // 864
+
+  // Metal specimen plate bounds (centered inside safe area, generous editorial margins)
+  const PLATE = { x: 158, y: 590, w: 764, h: 740 };
+  const PLATE_CX = PLATE.x + PLATE.w * 0.5; // 540
+  const PLATE_CY = PLATE.y + PLATE.h * 0.5; // 960
+
+  // Chart bounds (Beat 4, strictly inside Title Safe X 108..972, Y 580..1300)
+  const CHART = { x: 170, y: 630, w: 740, h: 610 };
+
+  const canvas = document.getElementById('scene-canvas');
   const ctx = canvas.getContext('2d');
-  const centerHero = document.getElementById('center-hero');
-  const beatKicker = document.getElementById('beat-kicker');
-  const beatHeadline = document.getElementById('beat-headline');
-  const tempReadout = document.getElementById('temp-readout');
-  const badgeDot = document.getElementById('badge-dot');
-  const badgeLabel = document.getElementById('badge-label');
-  const phaseLabel = document.getElementById('phase-label');
-  const timeLabel = document.getElementById('time-label');
-  const progressFill = document.getElementById('progress-fill');
-  const ringArc = document.getElementById('ring-arc');
-  const latticeGroup = document.getElementById('lattice-group');
-  const hexOuter = document.getElementById('hex-outer');
-  const hexInner = document.getElementById('hex-inner');
-  const crackLine = document.getElementById('crack-line');
+  const grainCanvas = document.getElementById('grain-canvas');
+  const gCtx = grainCanvas.getContext('2d');
 
-  const FALLBACK_WORDS = [
-    { word: 'Любое', start: 0.00, end: 0.42 },
-    { word: 'упрочнение', start: 0.42, end: 1.05 },
-    { word: 'стали', start: 1.05, end: 1.50 },
-    { word: 'делает', start: 1.50, end: 1.92 },
-    { word: 'её', start: 1.92, end: 2.15 },
-    { word: 'хрупкой', start: 2.15, end: 2.70 },
-    { word: 'на', start: 2.70, end: 2.88 },
-    { word: 'морозе.', start: 2.88, end: 3.45 },
-    { word: 'Но', start: 3.65, end: 3.88 },
-    { word: 'есть', start: 3.88, end: 4.18 },
-    { word: 'одна', start: 4.18, end: 4.55 },
-    { word: 'лазейка.', start: 4.55, end: 5.20 }
-  ];
+  const progressBar = document.getElementById('progress-bar');
+  const progressTip = document.getElementById('progress-tip');
+  const kickerDot = document.getElementById('kicker-dot');
+  const kickerLabel = document.getElementById('kicker-label');
+  const telemetryRight = document.getElementById('telemetry-right');
+  const headerBlock = document.getElementById('header-block');
+  const headlineMain = document.getElementById('headline-main');
+  const headlineAccent = document.getElementById('headline-accent');
+  const tempBlock = document.getElementById('temp-block');
+  const tempValue = document.getElementById('temp-value');
+  const tempStatus = document.getElementById('temp-status');
+  const punchlineBlock = document.getElementById('punchline-block');
+  const punchTop = document.getElementById('punch-top');
+  const punchHairline = document.getElementById('punch-hairline');
+  const punchBottom = document.getElementById('punch-bottom');
+  const subtitleZone = document.getElementById('subtitle-zone');
 
-  // Deterministic pseudo-random particles (no Math.random per frame)
-  const PARTICLES = Array.from({ length: 48 }, (_, i) => {
-    const s = Math.sin(i * 12.9898) * 43758.5453;
-    const r1 = s - Math.floor(s);
-    const s2 = Math.sin((i + 71) * 78.233) * 43758.5453;
-    const r2 = s2 - Math.floor(s2);
-    const s3 = Math.sin((i + 193) * 39.346) * 43758.5453;
-    const r3 = s3 - Math.floor(s3);
-    return {
-      x: r1 * 1080,
-      y: r2 * 1920,
-      r: 2 + r3 * 4.5,
-      vy: 28 + r1 * 64,
-      vx: (r2 - 0.5) * 26,
-      alpha: 0.16 + r3 * 0.42
-    };
-  });
-
+  // --- Deterministic Math & Easing Utilities ---
   function clamp(v, lo, hi) {
-    return Math.max(lo, Math.min(hi, v));
+    return v < lo ? lo : (v > hi ? hi : v);
   }
-
-  // Critically underdamped spring curve for snappy overshoot
-  function springOut(u) {
+  function lerp(a, b, u) {
+    return a + (b - a) * u;
+  }
+  function invLerp(a, b, v) {
+    if (b === a) return 0;
+    return clamp((v - a) / (b - a), 0, 1);
+  }
+  function smoothstep(u) {
     const x = clamp(u, 0, 1);
-    if (x === 0 || x === 1) return x;
-    return 1 - Math.exp(-7.5 * x) * Math.cos(11.5 * x);
+    return x * x * (3 - 2 * x);
+  }
+  function easeOutExpo(u) {
+    const x = clamp(u, 0, 1);
+    return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+  }
+  function easeOutCubic(u) {
+    const x = clamp(u, 0, 1);
+    return 1 - Math.pow(1 - x, 3);
+  }
+  function easeInCubic(u) {
+    const x = clamp(u, 0, 1);
+    return x * x * x;
+  }
+  function easeInOutCubic(u) {
+    const x = clamp(u, 0, 1);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+  function easeOutBack(u, s) {
+    const x = clamp(u, 0, 1);
+    const c1 = s !== undefined ? s : 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  }
+  function springOvershoot(u) {
+    const x = clamp(u, 0, 1);
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    return 1 - Math.exp(-7.2 * x) * Math.cos(11.0 * x);
+  }
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mixRgb(c1, c2, u) {
+    const x = clamp(u, 0, 1);
+    return [
+      Math.round(lerp(c1[0], c2[0], x)),
+      Math.round(lerp(c1[1], c2[1], x)),
+      Math.round(lerp(c1[2], c2[2], x))
+    ];
+  }
+  function rgbStr(c, a) {
+    return a === undefined ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   }
 
-  function groupBeats(words) {
-    // Group into kinetic chunks of 2-4 words so on-screen text stays within 1-7 words per beat
-    const beats = [];
-    let current = [];
-    for (let i = 0; i < words.length; i++) {
-      current.push(words[i]);
-      const endsSentence = /[.!?]$/.test(words[i].word || '');
-      if (current.length >= 3 || endsSentence || i === words.length - 1) {
-        beats.push({
-          words: current,
-          start: current[0].start,
-          end: current[current.length - 1].end
-        });
-        current = [];
+  // Deterministic PRNG (Mulberry32) — zero Math.random() calls
+  function createRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // --- Procedural 3% Film Grain Pattern (Precomputed deterministic tile) ---
+  const GRAIN_SIZE = 256;
+  const grainTile = document.createElement('canvas');
+  grainTile.width = GRAIN_SIZE;
+  grainTile.height = GRAIN_SIZE;
+  (function buildGrainTile() {
+    const tCtx = grainTile.getContext('2d');
+    const img = tCtx.createImageData(GRAIN_SIZE, GRAIN_SIZE);
+    const data = img.data;
+    const rng = createRng(20261226);
+    for (let i = 0; i < data.length; i += 4) {
+      const v = Math.floor(rng() * 256);
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+    tCtx.putImageData(img, 0, 0);
+  })();
+  const grainPattern = gCtx.createPattern(grainTile, 'repeat');
+
+  function renderFilmGrain(t) {
+    const frameIdx = Math.floor(t * 60 + 0.0001);
+    const ox = (frameIdx * 73) % GRAIN_SIZE;
+    const oy = (frameIdx * 139) % GRAIN_SIZE;
+    gCtx.clearRect(0, 0, W, H);
+    gCtx.save();
+    gCtx.globalAlpha = 0.032; // ~3% tactile editorial film grain
+    gCtx.translate(-ox, -oy);
+    gCtx.fillStyle = grainPattern;
+    gCtx.fillRect(ox, oy, W, H);
+    gCtx.restore();
+  }
+
+  // --- Exact Sutherland-Hodgman Voronoi Polygon Engine ---
+  function clipPolyHalfPlane(poly, ax, ay, nx, ny) {
+    // Keep points where (p - a) . n <= 0
+    if (poly.length === 0) return [];
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const p1 = poly[i];
+      const p2 = poly[(i + 1) % poly.length];
+      const d1 = (p1.x - ax) * nx + (p1.y - ay) * ny;
+      const d2 = (p2.x - ax) * nx + (p2.y - ay) * ny;
+      const in1 = d1 <= 1e-6;
+      const in2 = d2 <= 1e-6;
+      if (in1 && in2) {
+        out.push(p2);
+      } else if (in1 && !in2) {
+        const ratio = d1 / (d1 - d2);
+        out.push({ x: p1.x + (p2.x - p1.x) * ratio, y: p1.y + (p2.y - p1.y) * ratio });
+      } else if (!in1 && in2) {
+        const ratio = d1 / (d1 - d2);
+        out.push({ x: p1.x + (p2.x - p1.x) * ratio, y: p1.y + (p2.y - p1.y) * ratio });
+        out.push(p2);
       }
     }
-    return beats;
+    return out;
   }
 
-  function drawBackground(t, duration, isRevealPhase) {
-    const p = clamp(t / Math.max(duration, 0.1), 0, 1);
-    ctx.clearRect(0, 0, 1080, 1920);
-
-    // Subtle moving atmospheric gradient (Gate G2: zero static frames)
-    const cx = 540 + Math.sin(t * 0.85) * 90;
-    const cy = 720 + Math.cos(t * 0.65) * 70;
-    const grad = ctx.createRadialGradient(cx, cy, 40, 540, 960, 1180);
-    if (isRevealPhase) {
-      grad.addColorStop(0, 'rgba(255, 94, 58, 0.24)');
-      grad.addColorStop(0.45, 'rgba(22, 34, 56, 0.55)');
-      grad.addColorStop(1, '#090C12');
-    } else {
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-      grad.addColorStop(0.45, 'rgba(18, 30, 48, 0.55)');
-      grad.addColorStop(1, '#090C12');
+  function polyCentroid(poly) {
+    let area = 0, cx = 0, cy = 0;
+    const n = poly.length;
+    if (n === 0) return { x: PLATE_CX, y: PLATE_CY, area: 0 };
+    for (let i = 0; i < n; i++) {
+      const p1 = poly[i];
+      const p2 = poly[(i + 1) % n];
+      const cross = p1.x * p2.y - p2.x * p1.y;
+      area += cross;
+      cx += (p1.x + p2.x) * cross;
+      cy += (p1.y + p2.y) * cross;
     }
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1080, 1920);
+    area *= 0.5;
+    if (Math.abs(area) < 1e-5) {
+      let sx = 0, sy = 0;
+      for (let i = 0; i < n; i++) { sx += poly[i].x; sy += poly[i].y; }
+      return { x: sx / n, y: sy / n, area: 0 };
+    }
+    return { x: cx / (6 * area), y: cy / (6 * area), area: Math.abs(area) };
+  }
 
-    // Precision technical grid with slow vertical camera drift
-    const gridSize = 90;
-    const offsetY = (t * 28) % gridSize;
-    ctx.strokeStyle = 'rgba(244, 246, 250, 0.045)';
+  function buildVoronoi(seeds, bounds, relaxIters) {
+    let pts = seeds.map((s) => ({ x: s.x, y: s.y }));
+    const rect = [
+      { x: bounds.x, y: bounds.y },
+      { x: bounds.x + bounds.w, y: bounds.y },
+      { x: bounds.x + bounds.w, y: bounds.y + bounds.h },
+      { x: bounds.x, y: bounds.y + bounds.h }
+    ];
+    let cells = [];
+    const iters = relaxIters || 0;
+    for (let iter = 0; iter <= iters; iter++) {
+      cells = [];
+      for (let i = 0; i < pts.length; i++) {
+        let poly = rect.slice();
+        const si = pts[i];
+        for (let j = 0; j < pts.length; j++) {
+          if (i === j) continue;
+          const sj = pts[j];
+          const mx = (si.x + sj.x) * 0.5;
+          const my = (si.y + sj.y) * 0.5;
+          const nx = sj.x - si.x;
+          const ny = sj.y - si.y;
+          poly = clipPolyHalfPlane(poly, mx, my, nx, ny);
+          if (poly.length === 0) break;
+        }
+        const c = polyCentroid(poly);
+        cells.push({
+          id: i,
+          seed: si,
+          poly: poly,
+          cx: c.x,
+          cy: c.y,
+          area: c.area
+        });
+      }
+      if (iter < iters) {
+        pts = cells.map((c) => ({
+          x: clamp(c.cx, bounds.x + 12, bounds.x + bounds.w - 12),
+          y: clamp(c.cy, bounds.y + 12, bounds.y + bounds.h - 12)
+        }));
+      }
+    }
+    return cells;
+  }
+
+  function pointInConvexPoly(px, py, poly) {
+    if (poly.length < 3) return false;
+    let sign = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const cross = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+      if (Math.abs(cross) < 1e-6) continue;
+      const s = cross > 0 ? 1 : -1;
+      if (sign === 0) sign = s;
+      else if (sign !== s) return false;
+    }
+    return true;
+  }
+
+  function findContainingCell(px, py, cells) {
+    for (let i = 0; i < cells.length; i++) {
+      if (pointInConvexPoly(px, py, cells[i].poly)) return i;
+    }
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i < cells.length; i++) {
+      const dx = px - cells[i].cx;
+      const dy = py - cells[i].cy;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+
+  // --- Precompute 6 Coarse Grains (Beat 2) ---
+  // Designed so the central diagonal boundary matches Beat 1's diagonal crack orientation
+  const COARSE_SEEDS = [
+    { x: PLATE_CX + 150, y: PLATE_CY - 150 },
+    { x: PLATE_CX - 150, y: PLATE_CY + 150 },
+    { x: PLATE.x + PLATE.w * 0.20, y: PLATE.y + PLATE.h * 0.19 },
+    { x: PLATE.x + PLATE.w * 0.84, y: PLATE.y + PLATE.h * 0.16 },
+    { x: PLATE.x + PLATE.w * 0.82, y: PLATE.y + PLATE.h * 0.80 },
+    { x: PLATE.x + PLATE.w * 0.16, y: PLATE.y + PLATE.h * 0.86 }
+  ];
+  const COARSE_CELLS = buildVoronoi(COARSE_SEEDS, PLATE, 0);
+  const coarseRng = createRng(104729);
+  COARSE_CELLS.forEach((cell, idx) => {
+    cell.tone = 0.03 + coarseRng() * 0.055;
+    cell.slipAngle = (idx % 2 === 0 ? 0.48 : -0.52) + (coarseRng() - 0.5) * 0.35;
+  });
+
+  // Precompute 42 Dislocation Particles strictly inside the 6 coarse grains
+  const DISLOCATIONS = [];
+  (function buildDislocations() {
+    const rng = createRng(77193);
+    for (let ci = 0; ci < COARSE_CELLS.length; ci++) {
+      const cell = COARSE_CELLS[ci];
+      const count = 7;
+      for (let k = 0; k < count; k++) {
+        // Place point safely inside cell by blending centroid with a random vertex
+        const v1 = cell.poly[k % cell.poly.length];
+        const v2 = cell.poly[(k + 2) % cell.poly.length];
+        const w1 = 0.16 + rng() * 0.34;
+        const w2 = 0.10 + rng() * 0.24;
+        const bx = cell.cx * (1 - w1 - w2) + v1.x * w1 + v2.x * w2;
+        const by = cell.cy * (1 - w1 - w2) + v1.y * w1 + v2.y * w2;
+        const slip = cell.slipAngle + (rng() - 0.5) * 0.22;
+        DISLOCATIONS.push({
+          cellIdx: ci,
+          bx: bx,
+          by: by,
+          dx: Math.cos(slip),
+          dy: Math.sin(slip),
+          amp: 14 + rng() * 22,
+          freq: 2.2 + rng() * 2.4,
+          phase0: rng() * Math.PI * 2,
+          r: 3.4 + rng() * 2.4
+        });
+      }
+    }
+  })();
+
+  // --- Precompute 45 Fine Grains (Beat 3) ---
+  // 5 columns x 9 rows jittered + 2 Lloyd relaxation steps => 45 crisp organic crystal grains
+  const FINE_SEEDS = [];
+  (function buildFineSeeds() {
+    const rng = createRng(454519);
+    const cols = 5;
+    const rows = 9;
+    const cw = PLATE.w / cols;
+    const ch = PLATE.h / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const jx = (rng() - 0.5) * cw * 0.68;
+        const jy = (rng() - 0.5) * ch * 0.68;
+        FINE_SEEDS.push({
+          x: clamp(PLATE.x + (c + 0.5) * cw + jx, PLATE.x + 16, PLATE.x + PLATE.w - 16),
+          y: clamp(PLATE.y + (r + 0.5) * ch + jy, PLATE.y + 16, PLATE.y + PLATE.h - 16)
+        });
+      }
+    }
+  })();
+  const FINE_CELLS = buildVoronoi(FINE_SEEDS, PLATE, 2);
+  const fineRng = createRng(918273);
+  FINE_CELLS.forEach((cell) => {
+    cell.tone = 0.025 + fineRng() * 0.065;
+    // Normalized bottom-up wave coordinate: 0 at bottom of plate, 1 at top of plate
+    cell.wavePos = clamp((PLATE.y + PLATE.h - cell.cy) / PLATE.h, 0, 1);
+    cell.jitterDelay = (fineRng() - 0.5) * 0.08;
+  });
+
+  // --- Precompute Beat 1 Diagonal Crack Path (with subtle realistic micro-jags) ---
+  const BEAT1_CRACK = (function buildBeat1Crack() {
+    const rng = createRng(314159);
+    const x0 = PLATE.x + 92;
+    const y0 = PLATE.y + 78;
+    const x1 = PLATE.x + PLATE.w - 92;
+    const y1 = PLATE.y + PLATE.h - 78;
+    const steps = 18;
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const jag = (i === 0 || i === steps) ? 0 : (rng() - 0.5) * 26;
+      const nx = -(y1 - y0);
+      const ny = (x1 - x0);
+      const len = Math.hypot(nx, ny) || 1;
+      pts.push({
+        x: lerp(x0, x1, u) + (nx / len) * jag,
+        y: lerp(y0, y1, u) + (ny / len) * jag
+      });
+    }
+    // Small secondary ice splinters branching off main crack
+    const branches = [
+      [pts[5], { x: pts[5].x + 56, y: pts[5].y - 34 }, { x: pts[5].x + 92, y: pts[5].y - 20 }],
+      [pts[9], { x: pts[9].x - 62, y: pts[9].y + 28 }, { x: pts[9].x - 98, y: pts[9].y + 52 }],
+      [pts[13], { x: pts[13].x + 48, y: pts[13].y - 42 }]
+    ];
+    return { pts, branches };
+  })();
+
+  // --- Precompute Beat 3 Physical Deflected Crack through 45 Fine Voronoi Grains ---
+  function intersectRayPoly(ox, oy, dx, dy, poly) {
+    let bestT = Infinity;
+    let bestPt = null;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const ex = b.x - a.x;
+      const ey = b.y - a.y;
+      const denom = dx * ey - dy * ex;
+      if (Math.abs(denom) < 1e-8) continue;
+      const qpx = a.x - ox;
+      const qpy = a.y - oy;
+      const t = (qpx * ey - qpy * ex) / denom;
+      const u = (qpx * dy - qpy * dx) / denom;
+      if (t > 1.5 && u >= -0.01 && u <= 1.01 && t < bestT) {
+        bestT = t;
+        bestPt = { x: ox + dx * t, y: oy + dy * t };
+      }
+    }
+    return bestPt ? { t: bestT, x: bestPt.x, y: bestPt.y } : null;
+  }
+
+  const BEAT3_CRACK = (function buildFineCrack() {
+    const rng = createRng(884211);
+    const pts = [{ x: PLATE_CX, y: PLATE.y + 4 }];
+    const sparks = [];
+    let cx = PLATE_CX;
+    let cy = PLATE.y + 4;
+    let angle = Math.PI * 0.5 + 0.14; // slightly tilted downward
+    let cellIdx = findContainingCell(cx, cy + 6, FINE_CELLS);
+    let sideSign = 1;
+    const targetStopY = PLATE_CY + 24; // stops right near middle of plate (~984)
+
+    for (let hop = 0; hop < 14; hop++) {
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const hit = intersectRayPoly(cx + dx * 1.5, cy + dy * 1.5, dx, dy, FINE_CELLS[cellIdx].poly);
+      if (!hit) break;
+
+      let nx = hit.x;
+      let ny = hit.y;
+      const reachedMid = ny >= targetStopY;
+      if (reachedMid) {
+        // Arrest cleanly inside the mid-plate grain right at center of plate
+        const ratio = clamp((targetStopY - cy) / Math.max(ny - cy, 1), 0.35, 1.0);
+        nx = cx + (nx - cx) * ratio;
+        ny = cy + (ny - cy) * ratio;
+        pts.push({ x: nx, y: ny });
+        sparks.push({ x: nx, y: ny, hop: hop, isFinal: true });
+        break;
+      }
+
+      pts.push({ x: nx, y: ny });
+      sparks.push({ x: nx, y: ny, hop: hop, isFinal: false });
+
+      // Deflect by 34..54 degrees (strictly within 30..60 deg) alternating left/right
+      const deflectDeg = 34 + rng() * 20;
+      const deflectRad = (deflectDeg * Math.PI) / 180;
+      let nextAngle = angle + sideSign * deflectRad;
+      // Keep crack inside plate horizontal corridor and propagating downward
+      if (nextAngle < 0.58 || nextAngle > Math.PI - 0.58) {
+        sideSign = -sideSign;
+        nextAngle = angle + sideSign * deflectRad;
+      }
+      if (nx < PLATE.x + 210 && Math.cos(nextAngle) < 0) {
+        nextAngle = Math.PI * 0.5 - (0.45 + rng() * 0.20);
+      } else if (nx > PLATE.x + PLATE.w - 210 && Math.cos(nextAngle) > 0) {
+        nextAngle = Math.PI * 0.5 + (0.45 + rng() * 0.20);
+      }
+      angle = clamp(nextAngle, 0.55, Math.PI - 0.55);
+      sideSign = -sideSign;
+
+      // Probe strictly along the NEW deflected ray direction to find the exact grain it enters
+      const ndx = Math.cos(angle);
+      const ndy = Math.sin(angle);
+      const probeX = clamp(nx + ndx * 5.0, PLATE.x + 8, PLATE.x + PLATE.w - 8);
+      const probeY = clamp(ny + ndy * 5.0, PLATE.y + 8, PLATE.y + PLATE.h - 8);
+      cellIdx = findContainingCell(probeX, probeY, FINE_CELLS);
+      cx = nx;
+      cy = ny;
+    }
+
+    // Compute cumulative arc lengths so drawing and spark triggers are 100% arc-length uniform
+    const cumLen = [0];
+    let totalLen = 0;
+    for (let i = 1; i < pts.length; i++) {
+      totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      cumLen.push(totalLen);
+    }
+    for (let i = 0; i < sparks.length; i++) {
+      sparks[i].frac = totalLen > 0 ? cumLen[i + 1] / totalLen : 1;
+    }
+
+    const arrestPt = pts[pts.length - 1];
+    return { pts, cumLen, totalLen, sparks, arrestPt };
+  })();
+
+  // --- Polyline Resampling Helper (for seamless Beat 3 -> Beat 4 line_morph!) ---
+  function samplePolyline(pts, count) {
+    if (pts.length === 0) return [];
+    const lens = [0];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      lens.push(total);
+    }
+    const out = [];
+    for (let k = 0; k < count; k++) {
+      const target = (k / Math.max(count - 1, 1)) * total;
+      let seg = 0;
+      while (seg < lens.length - 2 && lens[seg + 1] < target) seg++;
+      const segLen = lens[seg + 1] - lens[seg];
+      const u = segLen > 1e-6 ? (target - lens[seg]) / segLen : 0;
+      out.push({
+        x: lerp(pts[seg].x, pts[seg + 1].x, u),
+        y: lerp(pts[seg].y, pts[seg + 1].y, u)
+      });
+    }
+    return out;
+  }
+
+  // --- Precompute Beat 4 Hall-Petch Curves ---
+  const MORPH_N = 40;
+  const CRACK_SAMPLED = samplePolyline(BEAT3_CRACK.pts, MORPH_N);
+  const CURVE_STRENGTH = [];
+  const CURVE_TOUGHNESS = [];
+  for (let i = 0; i < MORPH_N; i++) {
+    const u = i / (MORPH_N - 1);
+    const x = CHART.x + u * CHART.w;
+    // Strength sigma ~ d^(-1/2): rises cleanly from 14% to 92% of chart height
+    const yStrNorm = 0.14 + 0.78 * Math.pow(u, 0.72);
+    // Cold toughness (DBTT resistance): rises smoothly in parallel from 10% to 74%
+    const yTghNorm = 0.10 + 0.64 * (0.45 * u + 0.55 * Math.pow(u, 1.35));
+    CURVE_STRENGTH.push({ x: x, y: CHART.y + CHART.h * (1 - yStrNorm) });
+    CURVE_TOUGHNESS.push({ x: x, y: CHART.y + CHART.h * (1 - yTghNorm) });
+  }
+
+  // --- Ambient Editorial Dust Motes (subtle depth & continuous motion) ---
+  const DUST_MOTES = (function buildDust() {
+    const rng = createRng(55991);
+    return Array.from({ length: 28 }, () => ({
+      x: rng() * W,
+      y: rng() * H,
+      vx: (rng() - 0.5) * 14,
+      vy: -(12 + rng() * 24),
+      r: 1.2 + rng() * 2.2,
+      a: 0.08 + rng() * 0.22
+    }));
+  })();
+
+  // --- Locked Script Fallback Word Timings (scales cleanly to any window.DURATION) ---
+  const SCRIPT_WORDS = [
+    'Любое', 'упрочнение', 'стали', 'делает', 'её', 'хрупкой', 'на', 'морозе.',
+    'Почти', 'любое.',
+    'Когда', 'металл', 'остывает', 'до', 'минус', 'шестидесяти,', 'дислокации', 'внутри', 'решётки', 'замирают.',
+    'Сталь', 'перестаёт', 'гнуться', 'и', 'лопается', 'как', 'стекло', 'по', 'прямой', 'линии.',
+    'Но', 'есть', 'одна', 'лазейка', '—', 'измельчение', 'зерна.',
+    'Когда', 'вместо', 'крупных', 'кристаллов', 'сотни', 'мелких,', 'трещина', 'на', 'каждой', 'границе', 'теряет', 'энергию', 'и', 'глохнет.',
+    'Это', 'единственный', 'способ', 'одновременно', 'поднять', 'и', 'прочность,', 'и', 'стойкость', 'к', 'морозу.'
+  ];
+
+  function buildFallbackWords(duration) {
+    // Allocate active speech across 0.02..0.93 of duration so Beat 5 lands cleanly as punchline hold
+    const speechEnd = duration * 0.93;
+    const weights = SCRIPT_WORDS.map((w) => {
+      const clean = w.replace(/[^а-яА-ЯёЁa-zA-Z0-9]/g, '');
+      const pause = /[.!?]$/.test(w) ? 3.2 : (/[,—]$/.test(w) ? 1.6 : 0);
+      return Math.max(2, clean.length) + pause;
+    });
+    const sumW = weights.reduce((a, b) => a + b, 0);
+    let cursor = duration * 0.015;
+    const span = speechEnd - cursor;
+    return SCRIPT_WORDS.map((w, i) => {
+      const dur = (weights[i] / sumW) * span;
+      const pause = /[.!?]$/.test(w) ? dur * 0.28 : 0;
+      const item = {
+        word: w,
+        start: Number(cursor.toFixed(3)),
+        end: Number((cursor + dur - pause).toFixed(3))
+      };
+      cursor += dur;
+      return item;
+    });
+  }
+
+  function normRu(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/ё/g, 'е')
+      .replace(/[^а-яa-z0-9]/g, '');
+  }
+
+  function findWordTime(words, stem, minT, maxT, fallbackT) {
+    const target = normRu(stem);
+    for (let i = 0; i < words.length; i++) {
+      const nw = normRu(words[i].word);
+      if (nw.indexOf(target) !== -1) {
+        const st = Number(words[i].start);
+        if (Number.isFinite(st) && st >= minT && st <= maxT) {
+          return st;
+        }
+      }
+    }
+    return fallbackT;
+  }
+
+  // Group words into clean 2-3 word chunks for dynamic Reels subtitles (Y 1460..1540)
+  let cachedWordsRef = null;
+  let cachedChunks = [];
+  function getSubtitleChunks(words) {
+    if (words === cachedWordsRef && cachedChunks.length > 0) return cachedChunks;
+    const chunks = [];
+    let cur = [];
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      if (!w || !w.word) continue;
+      const text = String(w.word).trim();
+      if (!text || text === '—' || text === '-') continue;
+      const curChars = cur.reduce((acc, it) => acc + it.word.length, 0);
+      if (cur.length >= 2 && curChars + text.length > 24) {
+        chunks.push({ words: cur, start: cur[0].start, end: cur[cur.length - 1].end });
+        cur = [];
+      }
+      cur.push({ word: text, start: Number(w.start) || 0, end: Number(w.end) || 0 });
+      const hasPunct = /[.!?,;:]$/.test(text);
+      const totalChars = cur.reduce((acc, it) => acc + it.word.length, 0);
+      if (cur.length >= 3 || (cur.length >= 2 && (hasPunct || totalChars >= 18)) || (hasPunct && cur.length >= 1) || i === words.length - 1) {
+        chunks.push({
+          words: cur,
+          start: cur[0].start,
+          end: cur[cur.length - 1].end
+        });
+        cur = [];
+      }
+    }
+    if (cur.length > 0) {
+      chunks.push({ words: cur, start: cur[0].start, end: cur[cur.length - 1].end });
+    }
+    cachedWordsRef = words;
+    cachedChunks = chunks;
+    return chunks;
+  }
+
+  // --- Drawing Helpers ---
+  function drawEditorialGrid(t, bgRgb, accentRgb, gridAlpha) {
+    ctx.fillStyle = rgbStr(bgRgb);
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle atmospheric vignette / radial depth (never flat black, never neon SaaS blob)
+    const cx = W * 0.5 + Math.sin(t * 0.55) * 48;
+    const cy = H * 0.48 + Math.cos(t * 0.42) * 38;
+    const rg = ctx.createRadialGradient(cx, cy, 40, W * 0.5, H * 0.5, 1180);
+    rg.addColorStop(0, rgbStr(accentRgb, 0.085));
+    rg.addColorStop(0.55, rgbStr(bgRgb, 0.0));
+    rg.addColorStop(1, 'rgba(3, 5, 8, 0.58)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Swiss 1px architectural grid lines: rgba(245,247,250,0.08)
+    const step = 108;
+    const driftY = (t * 9) % step;
+    ctx.save();
+    ctx.strokeStyle = `rgba(245, 247, 250, ${(0.08 * gridAlpha).toFixed(4)})`;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = 0; x <= 1080; x += gridSize) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, 1920);
+    for (let x = SAFE_L; x <= SAFE_R; x += step) {
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, H);
     }
-    for (let y = offsetY; y <= 1920; y += gridSize) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(1080, y);
+    for (let y = driftY; y <= H; y += step) {
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(W, y + 0.5);
     }
     ctx.stroke();
 
-    // Deterministic drifting crystalline particles
-    for (let i = 0; i < PARTICLES.length; i++) {
-      const pt = PARTICLES[i];
-      const px = ((pt.x + pt.vx * t) % 1080 + 1080) % 1080;
-      const py = ((pt.y - pt.vy * t) % 1920 + 1920) % 1920;
-      ctx.fillStyle = isRevealPhase
-        ? `rgba(255, 130, 92, ${pt.alpha})`
-        : `rgba(125, 211, 252, ${pt.alpha})`;
+    // Precision editorial registration crosshairs (+) at safe corners
+    ctx.strokeStyle = `rgba(245, 247, 250, ${(0.22 * gridAlpha).toFixed(4)})`;
+    const marks = [
+      [SAFE_L, 220], [SAFE_R, 220],
+      [SAFE_L, 1440], [SAFE_R, 1440]
+    ];
+    for (let i = 0; i < marks.length; i++) {
+      const mx = marks[i][0], my = marks[i][1];
       ctx.beginPath();
-      ctx.arc(px, py, pt.r, 0, Math.PI * 2);
+      ctx.moveTo(mx - 8, my + 0.5);
+      ctx.lineTo(mx + 8, my + 0.5);
+      ctx.moveTo(mx + 0.5, my - 8);
+      ctx.lineTo(mx + 0.5, my + 8);
+      ctx.stroke();
+    }
+
+    // Subtle drifting dust motes (adds micro-depth, zero clutter)
+    for (let i = 0; i < DUST_MOTES.length; i++) {
+      const m = DUST_MOTES[i];
+      const px = ((m.x + m.vx * t) % W + W) % W;
+      const py = ((m.y + m.vy * t) % H + H) % H;
+      ctx.fillStyle = rgbStr(accentRgb, m.a * 0.45 * gridAlpha);
+      ctx.beginPath();
+      ctx.arc(px, py, m.r, 0, Math.PI * 2);
       ctx.fill();
     }
-
-    // Subtle scanline accent driven by progress
-    const scanY = 180 + p * 1560;
-    const scanGrad = ctx.createLinearGradient(0, scanY - 60, 0, scanY + 60);
-    scanGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-    scanGrad.addColorStop(0.5, isRevealPhase ? 'rgba(255, 94, 58, 0.12)' : 'rgba(56, 189, 248, 0.10)');
-    scanGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = scanGrad;
-    ctx.fillRect(0, scanY - 60, 1080, 120);
+    ctx.restore();
   }
 
-  window.renderAt = function renderAt(t, wordsArg) {
-    const time = Number.isFinite(t) ? Math.max(0, t) : 0;
-    const words = (Array.isArray(wordsArg) && wordsArg.length > 0)
-      ? wordsArg
-      : ((Array.isArray(window.WORDS) && window.WORDS.length > 0) ? window.WORDS : FALLBACK_WORDS);
+  function tracePoly(poly) {
+    if (poly.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(poly[0].x, poly[0].y);
+    for (let i = 1; i < poly.length; i++) {
+      ctx.lineTo(poly[i].x, poly[i].y);
+    }
+    ctx.closePath();
+  }
 
-    const lastWordEnd = words.length ? (words[words.length - 1].end || 5.2) : 5.2;
-    const duration = (typeof window.DURATION === 'number' && window.DURATION > 0)
-      ? window.DURATION
-      : Math.max(5.5, lastWordEnd + 0.3);
+  function drawPlateFrame(alpha, accentHex, labelRight) {
+    if (alpha <= 0.005) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // Outer specimen frame (no heavy card fill — just crisp 1px metallic border + calibration ticks)
+    ctx.strokeStyle = 'rgba(245, 247, 250, 0.24)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(PLATE.x + 0.5, PLATE.y + 0.5, PLATE.w, PLATE.h);
 
-    const progress = clamp(time / duration, 0, 1);
-    const beats = groupBeats(words);
+    // Subtle corner brackets in accent color
+    const bLen = 18;
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 2;
+    const corners = [
+      [PLATE.x, PLATE.y, 1, 1],
+      [PLATE.x + PLATE.w, PLATE.y, -1, 1],
+      [PLATE.x, PLATE.y + PLATE.h, 1, -1],
+      [PLATE.x + PLATE.w, PLATE.y + PLATE.h, -1, -1]
+    ];
+    for (let i = 0; i < corners.length; i++) {
+      const [cx, cy, sx, sy] = corners[i];
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + sy * bLen);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + sx * bLen, cy);
+      ctx.stroke();
+    }
 
-    // Find active beat
-    let activeBeatIdx = 0;
-    for (let i = 0; i < beats.length; i++) {
-      if (time >= beats[i].start - 0.05) {
-        activeBeatIdx = i;
+    // Fine engineering ruler ticks along left & bottom edge
+    ctx.strokeStyle = 'rgba(245, 247, 250, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let k = 1; k < 10; k++) {
+      const ty = PLATE.y + (PLATE.h * k) / 10;
+      const len = k === 5 ? 14 : 7;
+      ctx.moveTo(PLATE.x - len, ty);
+      ctx.lineTo(PLATE.x, ty);
+    }
+    for (let k = 1; k < 10; k++) {
+      const tx = PLATE.x + (PLATE.w * k) / 10;
+      const len = k === 5 ? 14 : 7;
+      ctx.moveTo(tx, PLATE.y + PLATE.h);
+      ctx.lineTo(tx, PLATE.y + PLATE.h + len);
+    }
+    ctx.stroke();
+
+    // Micro monospace specimen annotation below plate (inside Y < 1380)
+    ctx.font = '500 18px "JetBrains Mono", "DejaVu Sans Mono", monospace';
+    ctx.fillStyle = 'rgba(245, 247, 250, 0.42)';
+    ctx.textAlign = 'left';
+    ctx.fillText('SPECIMEN // FE-C', PLATE.x, PLATE.y + PLATE.h + 36);
+    if (labelRight) {
+      ctx.textAlign = 'right';
+      ctx.fillText(labelRight, PLATE.x + PLATE.w, PLATE.y + PLATE.h + 36);
+    }
+    ctx.restore();
+  }
+
+  function drawPartialPolyline(pts, frac, strokeColor, lineWidth, glowColor, glowBlur, taperToTip) {
+    const f = clamp(frac, 0, 1);
+    if (f <= 0.001 || pts.length < 2) return null;
+    const lens = [0];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      lens.push(total);
+    }
+    const target = total * f;
+    let tip = pts[0];
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (glowColor && glowBlur > 0) {
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = glowBlur;
+    }
+
+    if (!taperToTip) {
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        if (lens[i] <= target) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+          tip = pts[i];
+        } else {
+          const segLen = lens[i] - lens[i - 1];
+          const u = segLen > 1e-6 ? (target - lens[i - 1]) / segLen : 0;
+          tip = { x: lerp(pts[i - 1].x, pts[i].x, u), y: lerp(pts[i - 1].y, pts[i].y, u) };
+          ctx.lineTo(tip.x, tip.y);
+          break;
+        }
+      }
+      ctx.stroke();
+    } else {
+      // Progressive thinning segment-by-segment (used in Beat 3 as crack loses energy!)
+      ctx.strokeStyle = strokeColor;
+      for (let i = 1; i < pts.length; i++) {
+        if (lens[i - 1] >= target) break;
+        const p0 = pts[i - 1];
+        let p1 = pts[i];
+        let segFracEnd = lens[i] / Math.max(total, 1);
+        if (lens[i] > target) {
+          const segLen = lens[i] - lens[i - 1];
+          const u = segLen > 1e-6 ? (target - lens[i - 1]) / segLen : 0;
+          p1 = { x: lerp(p0.x, p1.x, u), y: lerp(p0.y, p1.y, u) };
+          segFracEnd = target / Math.max(total, 1);
+        }
+        tip = p1;
+        const energyLeft = clamp(1 - segFracEnd * 0.86, 0.14, 1);
+        ctx.lineWidth = Math.max(1.0, lineWidth * energyLeft);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
       }
     }
-    const beat = beats[activeBeatIdx] || beats[0];
-    const isRevealPhase = activeBeatIdx === beats.length - 1 && beats.length > 1;
+    ctx.restore();
+    return tip;
+  }
 
-    // 1. Background canvas
-    drawBackground(time, duration, isRevealPhase);
+  // --- Beat 1 Renderer: Monolithic Steel Plate + Glowing Ice Crack ---
+  function drawBeat1(t, localU, crackTriggerT, alpha) {
+    if (alpha <= 0.005) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
 
-    // 2. Top metadata & temperature counter
-    const tempVal = Math.round(-20 - 45 * Math.sin(progress * Math.PI * 0.85));
-    tempReadout.textContent = `${tempVal}°C`;
-    tempReadout.style.color = isRevealPhase ? '#FF5E3A' : '#38BDF8';
-    badgeDot.style.background = isRevealPhase ? '#FF5E3A' : '#38BDF8';
-    badgeDot.style.boxShadow = isRevealPhase ? '0 0 18px #FF5E3A' : '0 0 18px #38BDF8';
-    badgeLabel.textContent = isRevealPhase ? 'ЛАЗЕЙКА // 02' : 'МЕТАЛЛУРГИЯ // 01';
-    beatKicker.textContent = isRevealPhase ? 'РЕШЕНИЕ НАЙДЕНО' : 'ПАРАДОКС ПРОЧНОСТИ';
-    beatKicker.style.color = isRevealPhase ? '#FF5E3A' : '#38BDF8';
+    // Monolithic dark brushed steel plate (subtle specular metallic sheen sweeping gently)
+    const sheenX = PLATE.x + PLATE.w * (0.2 + 0.6 * localU);
+    const metalGrad = ctx.createLinearGradient(PLATE.x, PLATE.y, PLATE.x + PLATE.w, PLATE.y + PLATE.h);
+    metalGrad.addColorStop(0, '#141B24');
+    metalGrad.addColorStop(clamp((sheenX - PLATE.x) / PLATE.w, 0.05, 0.95), '#1E2836');
+    metalGrad.addColorStop(1, '#0F151D');
+    ctx.fillStyle = metalGrad;
+    ctx.fillRect(PLATE.x, PLATE.y, PLATE.w, PLATE.h);
 
-    // 3. Geometric lattice + subtle continuous camera push
-    const ringLen = 892;
-    ringArc.setAttribute('stroke-dashoffset', (ringLen * (1 - progress)).toFixed(2));
-    const rotOuter = time * 18;
-    const rotInner = -time * 32;
-    const pulse = 1 + Math.sin(time * 3.6) * 0.035;
-    latticeGroup.setAttribute('transform', `translate(170 170) scale(${pulse.toFixed(4)})`);
-    hexOuter.setAttribute('transform', `rotate(${rotOuter.toFixed(2)})`);
-    hexInner.setAttribute('transform', `rotate(${rotInner.toFixed(2)})`);
+    // Subtle machined hairline hatching inside steel plate
+    ctx.strokeStyle = 'rgba(245, 247, 250, 0.035)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let y = PLATE.y + 16; y < PLATE.y + PLATE.h; y += 14) {
+      ctx.moveTo(PLATE.x + 1, y);
+      ctx.lineTo(PLATE.x + PLATE.w - 1, y);
+    }
+    ctx.stroke();
 
-    // Crack draws in during cold/brittle phase, heals during loophole reveal
-    const crackAmt = isRevealPhase
-      ? clamp(1 - (time - beat.start) / 0.35, 0, 1)
-      : clamp((progress - 0.25) / 0.35, 0, 1);
-    crackLine.setAttribute('stroke-dashoffset', (150 * (1 - crackAmt)).toFixed(2));
+    // Subtle inner tension cross-lines
+    ctx.strokeStyle = 'rgba(255, 107, 53, 0.14)';
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(PLATE.x + 28, PLATE_CY);
+    ctx.lineTo(PLATE.x + PLATE.w - 28, PLATE_CY);
+    ctx.moveTo(PLATE_CX, PLATE.y + 28);
+    ctx.lineTo(PLATE_CX, PLATE.y + PLATE.h - 28);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // 4. Kinetic beat entry with spring physics + subtle camera push
-    const beatElapsed = Math.max(0, time - beat.start);
-    const enterSpring = springOut(beatElapsed / 0.38);
-    const cameraScale = 1 + progress * 0.045;
-    const translateY = (1 - enterSpring) * 46;
-    centerHero.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${cameraScale.toFixed(4)})`;
+    // Crack propagation on trigger word ("хрупкой" / fallback 10%)
+    const sinceCrack = t - crackTriggerT;
+    if (sinceCrack >= 0) {
+      const crackGrow = easeOutExpo(sinceCrack / 0.28);
+      // Ice-cyan halo behind fracture
+      drawPartialPolyline(BEAT1_CRACK.pts, crackGrow, 'rgba(56, 189, 248, 0.36)', 16, '#38BDF8', 28, false);
+      drawPartialPolyline(BEAT1_CRACK.pts, crackGrow, '#38BDF8', 6.5, '#38BDF8', 16, false);
+      const tip = drawPartialPolyline(BEAT1_CRACK.pts, crackGrow, '#F0FAFF', 2.4, '#FFFFFF', 10, false);
 
-    // Render words inside current beat with active-word highlight
-    const html = beat.words.map((w, idx) => {
-      const isActive = time >= w.start && time <= w.end + 0.06;
-      const wSpring = springOut((time - w.start) / 0.24);
-      const scale = isActive ? (1 + 0.08 * wSpring) : 1;
-      const cls = `word-chip ${isRevealPhase ? '' : 'cryo'} ${isActive ? 'active' : ''}`;
-      return `<span class="${cls}" style="transform: scale(${scale.toFixed(4)})">${w.word}</span>`;
+      // Ice splinters branching out after main crack passes midpoint
+      if (crackGrow > 0.35) {
+        const bFrac = easeOutCubic((crackGrow - 0.35) / 0.65);
+        for (let b = 0; b < BEAT1_CRACK.branches.length; b++) {
+          drawPartialPolyline(BEAT1_CRACK.branches[b], bFrac, '#7DD3FC', 2.0, '#38BDF8', 10, false);
+        }
+      }
+
+      // Impact flash at crack tip while actively fracturing
+      if (tip && sinceCrack < 0.32) {
+        const flashA = (1 - sinceCrack / 0.32) * 0.9;
+        const fg = ctx.createRadialGradient(tip.x, tip.y, 2, tip.x, tip.y, 70);
+        fg.addColorStop(0, `rgba(240, 250, 255, ${flashA})`);
+        fg.addColorStop(0.4, `rgba(56, 189, 248, ${flashA * 0.65})`);
+        fg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(tip.x, tip.y, 70, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawPlateFrame(1, '#FF6B35', 'Δσ / BRITTLE');
+    ctx.restore();
+  }
+
+  // Analytical monotonically non-decreasing phase integral so dislocations smoothly decelerate & freeze below -20°C
+  function dislocationPhase(uFreezeNorm, totalSpanS) {
+    // Velocity v(u) = 1 for u < 0.30, smoothly drops to 0 on u in [0.30, 0.60], stays 0 for u > 0.60
+    const u0 = 0.30;
+    const u1 = 0.60;
+    let integral = 0;
+    if (uFreezeNorm <= u0) {
+      integral = uFreezeNorm;
+    } else if (uFreezeNorm <= u1) {
+      const s = (uFreezeNorm - u0) / (u1 - u0);
+      // Integral of (1 - smoothstep(s)) ds = s - s^3 + 0.5*s^4
+      integral = u0 + (u1 - u0) * (s - s * s * s + 0.5 * s * s * s * s);
+    } else {
+      integral = u0 + (u1 - u0) * 0.5;
+    }
+    return integral * totalSpanS;
+  }
+
+  // --- Beat 2 Renderer: Coarse 6-Grain Voronoi + Freezing Dislocations + Straight Cleavage ---
+  function drawBeat2(t, localU, beatDur, shatterT, alpha, morphToFine) {
+    if (alpha <= 0.005) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Temperature +20°C -> -60°C across Beat 2
+    const tempProgress = easeInOutCubic(clamp(localU / 0.82, 0, 1));
+    const tempC = lerp(20, -60, tempProgress);
+    const freezeFactor = invLerp(-15, -45, tempC); // 0 warm -> 1 frozen blue
+
+    // Draw 6 coarse Voronoi grains
+    const coarseFade = clamp(1 - morphToFine * 1.1, 0, 1);
+    if (coarseFade > 0.01) {
+      for (let i = 0; i < COARSE_CELLS.length; i++) {
+        const cell = COARSE_CELLS[i];
+        tracePoly(cell.poly);
+        const lum = cell.tone;
+        ctx.fillStyle = `rgba(${Math.round(lerp(28, 18, freezeFactor))}, ${Math.round(lerp(36, 42, freezeFactor))}, ${Math.round(lerp(48, 64, freezeFactor))}, ${(0.42 + lum * 3.5) * coarseFade})`;
+        ctx.fill();
+
+        ctx.strokeStyle = rgbStr(mixRgb([180, 198, 218], [56, 189, 248], freezeFactor * 0.8), 0.42 * coarseFade);
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+
+    // Vertical crimson stress buildup (#EF4444) along central cleavage axis as T < -20°C
+    const stressBuild = invLerp(-20, -56, tempC) * coarseFade;
+    if (stressBuild > 0.01) {
+      const pulse = 0.88 + 0.12 * Math.sin(t * 14);
+      const sg = ctx.createLinearGradient(PLATE_CX - 90, 0, PLATE_CX + 90, 0);
+      sg.addColorStop(0, 'rgba(239, 68, 68, 0)');
+      sg.addColorStop(0.5, `rgba(239, 68, 68, ${(0.28 * stressBuild * pulse).toFixed(4)})`);
+      sg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(PLATE_CX - 90, PLATE.y, 180, PLATE.h);
+    }
+
+    // Dislocations moving inside coarse crystals, turning cyan & freezing below -20°C
+    if (coarseFade > 0.02) {
+      const phi = dislocationPhase(tempProgress, Math.max(beatDur, 3.0));
+      const dotColor = mixRgb([255, 107, 53], [56, 189, 248], freezeFactor);
+      for (let i = 0; i < DISLOCATIONS.length; i++) {
+        const d = DISLOCATIONS[i];
+        const disp = Math.sin(phi * d.freq + d.phase0) * d.amp;
+        const px = d.bx + d.dx * disp;
+        const py = d.by + d.dy * disp;
+
+        // Subtle slip trail when mobile
+        if (freezeFactor < 0.85) {
+          ctx.strokeStyle = rgbStr(dotColor, (1 - freezeFactor) * 0.25 * coarseFade);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(px - d.dx * 10, py - d.dy * 10);
+          ctx.lineTo(px + d.dx * 10, py + d.dy * 10);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = rgbStr(dotColor, 0.92 * coarseFade);
+        ctx.beginPath();
+        ctx.arc(px, py, d.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp frozen ring when locked at cryo temperature
+        if (freezeFactor > 0.45) {
+          ctx.strokeStyle = `rgba(186, 230, 253, ${((freezeFactor - 0.45) / 0.55) * 0.45 * coarseFade})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(px, py, d.r + 3.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Straight brittle cleavage crack on word "стекло" (zero resistance straight through coarse grain!)
+    const sinceShatter = t - shatterT;
+    if (sinceShatter >= 0 && coarseFade > 0.02) {
+      const grow = easeOutExpo(sinceShatter / 0.16);
+      const yEnd = PLATE.y + PLATE.h * grow;
+      ctx.save();
+      ctx.globalAlpha = alpha * coarseFade;
+      // Crimson tension glow
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+      ctx.lineWidth = 18;
+      ctx.shadowColor = '#EF4444';
+      ctx.shadowBlur = 26;
+      ctx.beginPath();
+      ctx.moveTo(PLATE_CX, PLATE.y);
+      ctx.lineTo(PLATE_CX, yEnd);
+      ctx.stroke();
+
+      // Razor-sharp glass-like white-cyan cleavage line
+      ctx.strokeStyle = '#FFF5F5';
+      ctx.lineWidth = 3.2;
+      ctx.shadowColor = '#FFFFFF';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(PLATE_CX, PLATE.y);
+      ctx.lineTo(PLATE_CX, yEnd);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Voronoi morph shockwave (bottom-up easeOutBack subdivision into 45 fine grains!)
+    if (morphToFine > 0.001) {
+      drawFineVoronoiMorph(morphToFine, 0, 1);
+    }
+
+    drawPlateFrame(1, morphToFine > 0.35 ? '#10B981' : '#38BDF8', morphToFine > 0.35 ? 'N = 45 GRAINS' : 'N = 6 GRAINS');
+    ctx.restore();
+  }
+
+  // --- Shared Fine 45-Grain Voronoi Renderer (supports bottom-up easeOutBack morph wave) ---
+  function drawFineVoronoiMorph(morphWave, crackFrac, alpha) {
+    if (alpha <= 0.005) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    for (let i = 0; i < FINE_CELLS.length; i++) {
+      const cell = FINE_CELLS[i];
+      // Bottom cells appear first, sweeping upward with easeOutBack overshoot!
+      const cellStart = clamp(cell.wavePos * 0.62 + cell.jitterDelay, 0, 0.72);
+      const rawU = clamp((morphWave - cellStart) / 0.36, 0, 1);
+      if (rawU <= 0.001) continue;
+
+      const s = morphWave >= 0.999 ? 1 : easeOutBack(rawU, 1.9);
+      const scaleVal = clamp(0.76 + 0.24 * s, 0.76, 1.07);
+      const cellAlpha = clamp(rawU * 1.4, 0, 1);
+      const arrivalFlash = morphWave < 0.999 ? Math.sin(rawU * Math.PI) : 0;
+
+      ctx.save();
+      ctx.translate(cell.cx, cell.cy);
+      ctx.scale(scaleVal, scaleVal);
+      ctx.translate(-cell.cx, -cell.cy);
+
+      tracePoly(cell.poly);
+      const gLum = Math.round(18 + cell.tone * 240);
+      ctx.fillStyle = `rgba(10, ${gLum + 18}, ${gLum + 14}, ${(0.44 + cell.tone * 2.4) * cellAlpha})`;
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(16, 185, 129, ${(0.42 + arrivalFlash * 0.55) * cellAlpha})`;
+      ctx.lineWidth = 1.4 + arrivalFlash * 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle emerald wave scanline during the bottom-up shatter morph
+    if (morphWave > 0.01 && morphWave < 0.98) {
+      const waveY = PLATE.y + PLATE.h * (1 - morphWave);
+      const wg = ctx.createLinearGradient(0, waveY - 36, 0, waveY + 36);
+      wg.addColorStop(0, 'rgba(16, 185, 129, 0)');
+      wg.addColorStop(0.5, 'rgba(16, 185, 129, 0.36)');
+      wg.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(PLATE.x, waveY - 36, PLATE.w, 72);
+    }
+
+    // Beat 3 deflected crack + energy sparks at every grain boundary
+    if (crackFrac > 0.001) {
+      drawPartialPolyline(
+        BEAT3_CRACK.pts,
+        crackFrac,
+        'rgba(255, 107, 53, 0.34)',
+        11,
+        '#FF6B35',
+        18,
+        true
+      );
+      const tip = drawPartialPolyline(
+        BEAT3_CRACK.pts,
+        crackFrac,
+        '#FFF3E8',
+        5.8,
+        '#FF6B35',
+        10,
+        true
+      );
+
+      // Sparks at every grain-boundary deflection
+      for (let i = 0; i < BEAT3_CRACK.sparks.length; i++) {
+        const sp = BEAT3_CRACK.sparks[i];
+        const age = (crackFrac - sp.frac) / 0.16;
+        if (age <= 0 || age >= 1.35) continue;
+        const life = clamp(age, 0, 1);
+        const fade = 1 - life;
+        const energyWeight = clamp(1 - sp.frac * 0.65, 0.35, 1);
+
+        // Expanding emerald boundary absorption ring
+        ctx.strokeStyle = `rgba(16, 185, 129, ${(fade * 0.85 * energyWeight).toFixed(4)})`;
+        ctx.lineWidth = 2.0 * fade + 0.6;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 6 + easeOutCubic(life) * 34 * energyWeight, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crisp spark rays (6 deterministic rays per deflection)
+        ctx.strokeStyle = `rgba(255, 184, 108, ${(fade * 0.95).toFixed(4)})`;
+        ctx.lineWidth = 2.2 * fade;
+        for (let r = 0; r < 6; r++) {
+          const ang = sp.hop * 1.17 + (r * Math.PI * 2) / 6;
+          const r0 = 3 + life * 10;
+          const r1 = 10 + easeOutCubic(life) * (28 * energyWeight);
+          ctx.beginPath();
+          ctx.moveTo(sp.x + Math.cos(ang) * r0, sp.y + Math.sin(ang) * r0);
+          ctx.lineTo(sp.x + Math.cos(ang) * r1, sp.y + Math.sin(ang) * r1);
+          ctx.stroke();
+        }
+
+        // Bright core flash
+        ctx.fillStyle = `rgba(255, 248, 225, ${(fade * 0.92).toFixed(4)})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 5.5 * fade * energyWeight, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Arrest reticle when crack fully dies out near midpoint
+      if (crackFrac > 0.94 && tip) {
+        const lockU = easeOutBack((crackFrac - 0.94) / 0.06, 1.5);
+        const rad = 22 * clamp(lockU, 0.6, 1.15);
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.92)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(tip.x, tip.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = '600 18px "JetBrains Mono", "DejaVu Sans Mono", monospace';
+        ctx.fillStyle = '#10B981';
+        if (tip.x > PLATE_CX) {
+          ctx.textAlign = 'right';
+          ctx.fillText('E → 0 // ARREST', tip.x - 32, tip.y + 6);
+        } else {
+          ctx.textAlign = 'left';
+          ctx.fillText('E → 0 // ARREST', tip.x + 32, tip.y + 6);
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // --- Beat 4 Renderer: Minimalist Hall-Petch Dual-Curve Chart (with line_morph in & scale_settle out) ---
+  function drawBeat4(t, localU, morphIn, settleOut, alpha) {
+    if (alpha <= 0.005) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // scale_settle out collapses vertical chart geometry onto canvas Y = 920 (Beat 5 1px hairline!)
+    const settleTargetY = 920;
+    const scaleY = 1 - easeInOutCubic(settleOut);
+
+    ctx.save();
+    ctx.translate(0, settleTargetY);
+    ctx.scale(1, Math.max(scaleY, 0.002));
+    ctx.translate(0, -settleTargetY);
+
+    const axisReveal = easeOutCubic(clamp(morphIn * 1.15, 0, 1));
+    const x0 = CHART.x;
+    const x1 = CHART.x + CHART.w;
+    const yTop = CHART.y;
+    const yBot = CHART.y + CHART.h;
+
+    // Minimalist horizontal reference hairlines (no clutter, no filled card)
+    ctx.strokeStyle = `rgba(245, 247, 250, ${(0.08 * axisReveal).toFixed(4)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let k = 1; k <= 4; k++) {
+      const gy = yBot - (CHART.h * k) / 4;
+      ctx.moveTo(x0, gy + 0.5);
+      ctx.lineTo(x0 + CHART.w * axisReveal, gy + 0.5);
+    }
+    ctx.stroke();
+
+    // Primary X & Y axes (1.5px crisp editorial ink)
+    ctx.strokeStyle = `rgba(245, 247, 250, ${(0.52 * axisReveal).toFixed(4)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x0, yBot);
+    ctx.lineTo(x0 + CHART.w * axisReveal, yBot);
+    ctx.moveTo(x0, yBot);
+    ctx.lineTo(x0, yBot - CHART.h * axisReveal);
+    ctx.stroke();
+
+    // Axis ticks
+    ctx.strokeStyle = `rgba(245, 247, 250, ${(0.32 * axisReveal).toFixed(4)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let k = 1; k <= 5; k++) {
+      const tx = x0 + (CHART.w * k) / 5;
+      if (tx <= x0 + CHART.w * axisReveal) {
+        ctx.moveTo(tx, yBot);
+        ctx.lineTo(tx, yBot + 8);
+      }
+    }
+    ctx.stroke();
+
+    // Build morphed curve points: morphIn 0 -> 1 morphs directly from Beat 3's zig-zag crack!
+    const mEase = easeInOutCubic(morphIn);
+    const drawProgress = easeOutCubic(clamp(localU / 0.72, 0, 1));
+    const drawFrac = morphIn < 1 ? 1.0 : drawProgress;
+
+    const morphedStrength = [];
+    const morphedToughness = [];
+    for (let i = 0; i < MORPH_N; i++) {
+      const src = CRACK_SAMPLED[i];
+      morphedStrength.push({
+        x: lerp(src.x, CURVE_STRENGTH[i].x, mEase),
+        y: lerp(src.y, CURVE_STRENGTH[i].y, mEase)
+      });
+      morphedToughness.push({
+        x: lerp(src.x, CURVE_TOUGHNESS[i].x, mEase),
+        y: lerp(src.y, CURVE_TOUGHNESS[i].y, mEase)
+      });
+    }
+
+    const activeFrac = morphIn < 1 ? lerp(1.0, Math.max(0.28, drawProgress), mEase) : drawFrac;
+
+    // Curve 1: Strength (Orange #FF6B35)
+    drawPartialPolyline(morphedStrength, activeFrac, 'rgba(255, 107, 53, 0.24)', 12, '#FF6B35', 18, false);
+    const tipStr = drawPartialPolyline(morphedStrength, activeFrac, '#FF6B35', 4.0, '#FF6B35', 12, false);
+
+    // Curve 2: Cold Resistance (Emerald #10B981) — unfolds as morph finishes
+    if (mEase > 0.25) {
+      const c2Alpha = clamp((mEase - 0.25) / 0.75, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha * c2Alpha;
+      drawPartialPolyline(morphedToughness, activeFrac, 'rgba(16, 185, 129, 0.24)', 12, '#10B981', 18, false);
+      const tipTgh = drawPartialPolyline(morphedToughness, activeFrac, '#10B981', 4.0, '#10B981', 12, false);
+      if (tipTgh) {
+        drawMarkerDot(tipTgh.x, tipTgh.y, '#10B981', t);
+      }
+      ctx.restore();
+    }
+    if (tipStr) {
+      drawMarkerDot(tipStr.x, tipStr.y, '#FF6B35', t + 0.4);
+    }
+
+    // Labels (fade out cleanly as chart settles into hairline)
+    const labelAlpha = clamp((mEase - 0.35) / 0.65, 0, 1) * clamp(1 - settleOut * 2.2, 0, 1);
+    if (labelAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = alpha * labelAlpha;
+
+      // X-axis title: "Размер зерна ↓" (strictly inside X 170..910)
+      ctx.font = '500 22px "JetBrains Mono", "DejaVu Sans Mono", monospace';
+      ctx.fillStyle = 'rgba(245, 247, 250, 0.66)';
+      ctx.textAlign = 'right';
+      ctx.fillText('РАЗМЕР ЗЕРНА ↓', x1, yBot + 42);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(245, 247, 250, 0.36)';
+      ctx.fillText('КРУПНОЕ', x0, yBot + 42);
+
+      // Formula in top-left corner of chart: σ ~ d⁻¹/²
+      ctx.font = '600 32px "JetBrains Mono", "DejaVu Sans Mono", monospace';
+      ctx.fillStyle = 'rgba(245, 247, 250, 0.88)';
+      ctx.textAlign = 'left';
+      ctx.fillText('σ ~ d⁻¹/²', x0 + 24, yTop + 42);
+
+      // Series labels anchored right near upper curve ends (well inside X <= 910)
+      const labelDraw = smoothstep(clamp((activeFrac - 0.35) / 0.45, 0, 1));
+      if (labelDraw > 0.01) {
+        ctx.globalAlpha = alpha * labelAlpha * labelDraw;
+        ctx.font = '700 24px "Montserrat", "Inter", "DejaVu Sans", sans-serif';
+        ctx.textAlign = 'right';
+
+        ctx.fillStyle = '#FF6B35';
+        ctx.fillText('ПРОЧНОСТЬ ↑', x1 - 4, CURVE_STRENGTH[MORPH_N - 1].y - 24);
+
+        ctx.fillStyle = '#10B981';
+        ctx.fillText('СТОЙКОСТЬ К МОРОЗУ ↑', x1 - 4, CURVE_TOUGHNESS[MORPH_N - 1].y + 42);
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // Emerging centered 1px steel hairline during scale_settle
+    if (settleOut > 0.25) {
+      const hA = smoothstep((settleOut - 0.25) / 0.75);
+      ctx.strokeStyle = `rgba(255, 107, 53, ${(0.85 * hA).toFixed(4)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(SAFE_L, settleTargetY + 0.5);
+      ctx.lineTo(SAFE_R, settleTargetY + 0.5);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawMarkerDot(x, y, colorHex, t) {
+    const pulse = 1 + 0.25 * Math.sin(t * 9.0);
+    ctx.save();
+    const baseAlpha = ctx.globalAlpha;
+    ctx.strokeStyle = colorHex;
+    ctx.globalAlpha = baseAlpha * 0.42;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, 13 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = baseAlpha;
+    ctx.fillStyle = colorHex;
+    ctx.shadowColor = colorHex;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(x, y, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // --- Dynamic Subtitles Renderer (Y 1460..1540, 2-3 words, spring 1.08 active highlight) ---
+  function renderSubtitles(t, words, accentHex, visibleAlpha) {
+    if (visibleAlpha <= 0.01) {
+      subtitleZone.style.opacity = '0';
+      return;
+    }
+    const chunks = getSubtitleChunks(words);
+    let activeChunk = null;
+    for (let i = 0; i < chunks.length; i++) {
+      const ch = chunks[i];
+      if (t >= ch.start - 0.08 && t <= ch.end + 0.32) {
+        activeChunk = ch;
+      }
+    }
+    if (!activeChunk) {
+      subtitleZone.style.opacity = '0';
+      return;
+    }
+
+    const chunkAge = Math.max(0, t - activeChunk.start);
+    const chunkFadeIn = easeOutCubic(chunkAge / 0.14);
+    subtitleZone.style.opacity = (visibleAlpha * chunkFadeIn).toFixed(3);
+
+    const html = activeChunk.words.map((w) => {
+      const isSpoken = t >= w.start - 0.03;
+      const isActive = t >= w.start - 0.03 && t <= w.end + 0.09;
+      let scale = 1.0;
+      let colorStyle = '';
+      if (isActive) {
+        const sp = springOvershoot((t - w.start) / 0.22);
+        scale = 1.0 + 0.08 * sp;
+        colorStyle = `color:${accentHex}; text-shadow: 0 0 24px ${accentHex}55;`;
+      }
+      const cls = isActive ? 'sub-word active' : (isSpoken ? 'sub-word spoken' : 'sub-word');
+      return `<span class="${cls}" style="${colorStyle} transform: scale(${scale.toFixed(4)})">${w.word}</span>`;
     }).join('');
-    beatHeadline.innerHTML = html;
 
-    // 5. Bottom HUD
-    phaseLabel.textContent = isRevealPhase ? 'ФАЗА 02 / РЕШЕНИЕ' : 'ФАЗА 01 / ХРУПКОСТЬ';
-    timeLabel.textContent = `${time.toFixed(2)}s / ${duration.toFixed(2)}s`;
-    progressFill.style.width = `${(progress * 100).toFixed(2)}%`;
+    subtitleZone.innerHTML = html;
+  }
+
+  // --- Background Color Script Palette ---
+  const BG_OBSIDIAN = hexToRgb('#0B0F14');
+  const BG_CRYO = hexToRgb('#0B111A');
+  const BG_EMERALD = hexToRgb('#071614');
+
+  const ACC_ORANGE = hexToRgb('#FF6B35');
+  const ACC_CYAN = hexToRgb('#38BDF8');
+  const ACC_EMERALD = hexToRgb('#10B981');
+
+  // --- Master Deterministic Frame Renderer ---
+  window.renderAt = function renderAt(tRaw, wordsArg) {
+    const t = Number.isFinite(tRaw) ? Math.max(0, tRaw) : 0;
+
+    // Resolve window.DURATION cleanly (scales all 5 beats proportionally for any length)
+    const rawWords = (Array.isArray(wordsArg) && wordsArg.length > 0)
+      ? wordsArg
+      : ((Array.isArray(window.WORDS) && window.WORDS.length > 0) ? window.WORDS : null);
+
+    let duration = (typeof window.DURATION === 'number' && Number.isFinite(window.DURATION) && window.DURATION > 0)
+      ? window.DURATION
+      : 22.5;
+    if (!window.DURATION && rawWords && rawWords.length > 0) {
+      const lastEnd = Number(rawWords[rawWords.length - 1].end) || 22.0;
+      duration = Math.max(5.0, lastEnd + 0.6);
+    }
+
+    const words = rawWords || buildFallbackWords(duration);
+    const p = clamp(t / duration, 0, 1);
+
+    // 5 Beat normalized boundaries (0..0.16, 0.16..0.44, 0.44..0.74, 0.74..0.90, 0.90..1.00)
+    const B1_END = 0.16 * duration;
+    const B2_END = 0.44 * duration;
+    const B3_END = 0.74 * duration;
+    const B4_END = 0.90 * duration;
+
+    // Word-synchronized physical trigger events (with safe proportional fallbacks)
+    const crack1T = findWordTime(words, 'хрупк', 0.04 * duration, 0.135 * duration, 0.10 * duration);
+    const shatter2T = findWordTime(words, 'стекл', 0.25 * duration, 0.405 * duration, 0.36 * duration);
+    const crack3T = findWordTime(words, 'трещин', 0.50 * duration, 0.64 * duration, 0.54 * duration);
+
+    // Determine primary beat index & smooth color script blending
+    let beatIdx = 1;
+    if (t >= B4_END) beatIdx = 5;
+    else if (t >= B3_END) beatIdx = 4;
+    else if (t >= B2_END) beatIdx = 3;
+    else if (t >= B1_END) beatIdx = 2;
+
+    const blendW = Math.min(0.45, duration * 0.025);
+    let bgRgb = BG_OBSIDIAN;
+    let accentRgb = ACC_ORANGE;
+    let accentHex = '#FF6B35';
+
+    const w12 = smoothstep(invLerp(B1_END - blendW * 0.7, B1_END + blendW * 0.7, t));
+    const w23 = smoothstep(invLerp(B2_END - blendW, B2_END + blendW * 0.6, t));
+    const w34 = smoothstep(invLerp(B3_END - blendW * 0.8, B3_END + blendW * 0.8, t));
+    const w45 = smoothstep(invLerp(B4_END - blendW * 0.6, B4_END + blendW * 0.6, t));
+
+    bgRgb = mixRgb(BG_OBSIDIAN, BG_CRYO, w12);
+    bgRgb = mixRgb(bgRgb, BG_EMERALD, w23);
+    bgRgb = mixRgb(bgRgb, BG_OBSIDIAN, w34);
+
+    accentRgb = mixRgb(ACC_ORANGE, ACC_CYAN, w12);
+    accentRgb = mixRgb(accentRgb, ACC_EMERALD, w23);
+    accentRgb = mixRgb(accentRgb, ACC_ORANGE, w45);
+
+    if (beatIdx === 1) accentHex = '#FF6B35';
+    else if (beatIdx === 2) accentHex = t >= shatter2T ? '#EF4444' : '#38BDF8';
+    else if (beatIdx === 3) accentHex = '#10B981';
+    else if (beatIdx === 4) accentHex = '#10B981';
+    else accentHex = '#FF6B35';
+
+    // Top progress bar (Y=205, reaches 100% smoothly at end of Beat 5)
+    progressBar.style.width = `${(p * 100).toFixed(3)}%`;
+    progressBar.style.background = accentHex;
+    progressTip.style.boxShadow = `0 0 14px ${accentHex}`;
+
+    // Draw background + architectural 1px editorial guides
+    drawEditorialGrid(t, bgRgb, accentRgb, beatIdx === 5 ? 0.65 : 1.0);
+
+    // --- Camera System per Beat + Seamless Transitions ---
+    let camZoom = 1.0;
+    let camPanX = 0;
+    let camPanY = 0;
+    let focusX = PLATE_CX;
+    let focusY = PLATE_CY;
+
+    // Beat 1 -> Beat 2 match_cut_zoom window
+    const matchStart = B1_END - Math.min(0.42, B1_END * 0.16);
+    const matchU = invLerp(matchStart, B1_END, t);
+
+    // Beat 2 -> Beat 3 voronoi_morph window
+    const morphStart = B2_END - Math.min(0.62, (B2_END - B1_END) * 0.14);
+    const morphU = invLerp(morphStart, B2_END + 0.18, t);
+
+    // Beat 3 -> Beat 4 line_morph window
+    const lineMorphStart = B3_END - Math.min(0.45, (B3_END - B2_END) * 0.10);
+    const lineMorphEnd = B3_END + Math.min(0.48, (B4_END - B3_END) * 0.16);
+    const lineMorphU = invLerp(lineMorphStart, lineMorphEnd, t);
+
+    // Beat 4 -> Beat 5 scale_settle window
+    const settleStart = B4_END - Math.min(0.42, (B4_END - B3_END) * 0.14);
+    const settleU = invLerp(settleStart, B4_END + 0.12, t);
+
+    if (beatIdx === 1) {
+      const u1 = invLerp(0, B1_END, t);
+      camZoom = lerp(1.00, 1.06, u1);
+      // Match-cut zoom dives straight into the glowing diagonal crack up to 1.80x
+      if (matchU > 0) {
+        camZoom = lerp(camZoom, 1.80, easeInCubic(matchU));
+      }
+      // Short decaying camera shake on word "хрупкой" (amplitude 10px, 0.25s)
+      const sinceCrack = t - crack1T;
+      if (sinceCrack >= 0 && sinceCrack < 0.25) {
+        const decay = Math.exp(-12 * sinceCrack) * (1 - sinceCrack / 0.25);
+        camPanX += Math.sin(sinceCrack * 95) * 10 * decay;
+        camPanY += Math.cos(sinceCrack * 112) * 10 * decay;
+      }
+    } else if (beatIdx === 2) {
+      const u2 = invLerp(B1_END, B2_END, t);
+      // Settle cleanly from incoming match-cut momentum
+      const enterSettle = 1 - easeOutExpo(clamp((t - B1_END) / 0.34, 0, 1));
+      camZoom = lerp(1.00, 1.03, u2) + enterSettle * 0.18;
+      camPanY = lerp(0, -24, u2);
+      // Micro-jolt on brittle glass cleavage ("стекло")
+      const sinceShatter = t - shatter2T;
+      if (sinceShatter >= 0 && sinceShatter < 0.20) {
+        const decay = (1 - sinceShatter / 0.20);
+        camPanX += Math.sin(sinceShatter * 120) * 7 * decay;
+        camPanY += Math.cos(sinceShatter * 88) * 5 * decay;
+      }
+    } else if (beatIdx === 3) {
+      const u3 = invLerp(B2_END, B3_END, t);
+      camZoom = lerp(1.00, 1.08, u3);
+      // Focus subtly onto the crack arrest point in mid-plate
+      focusX = lerp(PLATE_CX, BEAT3_CRACK.arrestPt.x, smoothstep(u3));
+      focusY = lerp(PLATE_CY, BEAT3_CRACK.arrestPt.y, smoothstep(u3));
+      if (lineMorphU > 0) {
+        camZoom = lerp(camZoom, 1.04, easeInOutCubic(lineMorphU));
+      }
+    } else if (beatIdx === 4) {
+      const u4 = invLerp(B3_END, B4_END, t);
+      camZoom = lerp(1.04, 1.00, easeOutCubic(u4));
+      camPanX = lerp(-10, 6, u4);
+      focusX = W * 0.5;
+      focusY = 920;
+    } else {
+      // Beat 5: calm continuous drift zoom 1.00 -> 1.03 through very last frame (zero dead frames)
+      const u5 = invLerp(B4_END, duration, t);
+      camZoom = lerp(1.00, 1.03, u5);
+      focusX = W * 0.5;
+      focusY = 920;
+    }
+
+    // Apply virtual camera transform to main hero visual canvas
+    ctx.save();
+    ctx.translate(focusX + camPanX, focusY + camPanY);
+    ctx.scale(camZoom, camZoom);
+    ctx.translate(-focusX, -focusY);
+
+    // --- Render Active Visual Beats & Seamless Transitions ---
+    if (t < B1_END + 0.16) {
+      const u1 = invLerp(0, B1_END, t);
+      const b1Alpha = t <= B1_END ? (1 - easeInCubic(matchU) * 0.65) : clamp(1 - (t - B1_END) / 0.16, 0, 1) * 0.35;
+      drawBeat1(t, u1, crack1T, b1Alpha);
+    }
+
+    if (t >= matchStart && t < B2_END + 0.18) {
+      const u2 = invLerp(B1_END, B2_END, t);
+      const b2In = t < B1_END ? easeInCubic(matchU) * 0.85 : 1.0;
+      const b2Out = t > B2_END ? clamp(1 - (t - B2_END) / 0.18, 0, 1) : 1.0;
+      drawBeat2(t, u2, B2_END - B1_END, shatter2T, b2In * b2Out, morphU);
+    }
+
+    if (t >= B2_END && t < lineMorphEnd) {
+      const crackDur = Math.max(1.2, (B3_END - crack3T) * 0.72);
+      const crack3Frac = t >= crack3T ? easeOutCubic(clamp((t - crack3T) / crackDur, 0, 1)) : 0;
+      const b3FadeOut = lineMorphU > 0 ? clamp(1 - lineMorphU * 1.35, 0, 1) : 1.0;
+      if (b3FadeOut > 0.01) {
+        drawFineVoronoiMorph(Math.max(morphU, 1.0), crack3Frac, b3FadeOut);
+        drawPlateFrame(b3FadeOut, '#10B981', 'd ↓ // 45 GRAINS');
+      }
+    }
+
+    if (t >= lineMorphStart && t < B4_END + 0.16) {
+      const u4 = invLerp(B3_END, B4_END, t);
+      const b4Alpha = t < B3_END ? smoothstep(lineMorphU) : (t > B4_END ? clamp(1 - (t - B4_END) / 0.16, 0, 1) : 1.0);
+      drawBeat4(t, u4, lineMorphU, settleU, b4Alpha);
+    }
+
+    ctx.restore();
+
+    // --- Editorial DOM Typography & Telemetry (Strictly Title Safe X 108..972, Y 220..1540) ---
+    kickerDot.style.background = accentHex;
+    kickerDot.style.boxShadow = `0 0 14px ${accentHex}`;
+
+    // Asymmetric beat headline entrance (never from scale 0 — uses 0.94 -> 1.0 + directional travel)
+    let beatStartT = 0;
+    let beatEndT = B1_END;
+    if (beatIdx === 2) { beatStartT = B1_END; beatEndT = B2_END; }
+    else if (beatIdx === 3) { beatStartT = B2_END; beatEndT = B3_END; }
+    else if (beatIdx === 4) { beatStartT = B3_END; beatEndT = B4_END; }
+    else if (beatIdx === 5) { beatStartT = B4_END; beatEndT = duration; }
+
+    const beatElapsed = Math.max(0, t - beatStartT);
+    const beatRemaining = Math.max(0, beatEndT - t);
+    const enter1 = easeOutExpo(clamp(beatElapsed / 0.38, 0, 1));
+    const enter2 = easeOutExpo(clamp((beatElapsed - 0.08) / 0.38, 0, 1)); // 0.08s stagger!
+    const exitFast = beatIdx < 5 ? (1 - easeInCubic(clamp(1 - beatRemaining / 0.18, 0, 1))) : 1.0;
+
+    if (beatIdx < 5) {
+      punchlineBlock.style.opacity = '0';
+      headerBlock.style.opacity = exitFast.toFixed(3);
+      headerBlock.style.display = 'flex';
+      headlineMain.style.transform = `translate3d(0, ${((1 - enter1) * 26).toFixed(2)}px, 0) scale(${(0.94 + 0.06 * enter1).toFixed(4)})`;
+      headlineMain.style.opacity = enter1.toFixed(3);
+      headlineAccent.style.transform = `translate3d(0, ${((1 - enter2) * 22).toFixed(2)}px, 0) scale(${(0.94 + 0.06 * enter2).toFixed(4)})`;
+      headlineAccent.style.opacity = enter2.toFixed(3);
+    }
+
+    if (beatIdx === 1) {
+      kickerLabel.textContent = '01 / ПАРАДОКС СТАЛИ';
+      telemetryRight.textContent = 'HRC 62 // T = -60°C';
+      headlineMain.textContent = 'ПРОЧНЕЕ — ЗНАЧИТ';
+      headlineMain.style.fontSize = '64px';
+      headlineAccent.style.display = 'block';
+      headlineAccent.textContent = 'хрупче?';
+      headlineAccent.style.color = '#FF6B35';
+      headlineAccent.style.fontSize = '90px';
+      tempBlock.style.display = 'none';
+    } else if (beatIdx === 2) {
+      const u2 = invLerp(B1_END, B2_END, t);
+      const tempProgress = easeInOutCubic(clamp(u2 / 0.82, 0, 1));
+      const tempC = Math.round(lerp(20, -60, tempProgress));
+      const tempSign = tempC > 0 ? '+' : '';
+      kickerLabel.textContent = '02 / ХЛАДНОЛОМКОСТЬ';
+      telemetryRight.textContent = tempC <= -20 ? 'DBTT // LOCK' : 'SLIP ACTIVE';
+      headlineMain.textContent = 'РЕШЁТКА ЗАМИРАЕТ';
+      headlineMain.style.fontSize = '64px';
+      headlineAccent.style.display = 'none';
+      tempBlock.style.display = 'flex';
+      tempBlock.style.opacity = enter2.toFixed(3);
+      tempBlock.style.transform = `translate3d(0, ${((1 - enter2) * 18).toFixed(2)}px, 0)`;
+      tempValue.textContent = `${tempSign}${tempC}°C`;
+      tempValue.style.color = t >= shatter2T ? '#EF4444' : (tempC > 0 ? '#FF6B35' : '#38BDF8');
+      tempStatus.textContent = t >= shatter2T
+        ? 'ХРУПКИЙ СКОЛ'
+        : (tempC <= -20 ? 'ДИСЛОКАЦИИ ЗАСТЫЛИ' : 'ДИСЛОКАЦИИ ПОДВИЖНЫ');
+    } else if (beatIdx === 3) {
+      kickerLabel.textContent = '03 / ЛАЗЕЙКА';
+      telemetryRight.textContent = '45 ЗЁРЕН // d ↓';
+      headlineMain.textContent = 'ИЗМЕЛЬЧЕНИЕ';
+      headlineMain.style.fontSize = '74px';
+      headlineAccent.style.display = 'block';
+      headlineAccent.textContent = 'зерна';
+      headlineAccent.style.color = '#10B981';
+      headlineAccent.style.fontSize = '96px';
+      tempBlock.style.display = 'none';
+    } else if (beatIdx === 4) {
+      kickerLabel.textContent = '04 / ЭФФЕКТ ХОЛЛА-ПЕТЧА';
+      telemetryRight.textContent = 'σ ~ d⁻¹/²';
+      headlineMain.textContent = 'ДВОЙНОЙ РОСТ';
+      headlineMain.style.fontSize = '74px';
+      headlineAccent.style.display = 'none';
+      tempBlock.style.display = 'none';
+    } else {
+      // Beat 5: Final Punchline around 1px hairline (continuous calm drift 1.00 -> 1.03)
+      const u5 = invLerp(B4_END, duration, t);
+      const driftScale = lerp(1.00, 1.03, u5);
+      kickerLabel.textContent = '05 / ФИЗИКА СТАЛИ';
+      telemetryRight.textContent = 'σ ~ d⁻¹/² // 100%';
+      headerBlock.style.display = 'none';
+      tempBlock.style.display = 'none';
+
+      const lineU = easeOutExpo(clamp(beatElapsed / 0.30, 0, 1));
+      const topU = easeOutExpo(clamp((beatElapsed - 0.06) / 0.42, 0, 1));
+      const botU = easeOutExpo(clamp((beatElapsed - 0.14) / 0.44, 0, 1));
+
+      punchlineBlock.style.opacity = '1';
+      punchlineBlock.style.transform = `scale(${driftScale.toFixed(4)})`;
+      punchHairline.style.transform = `scaleX(${(0.15 + 0.85 * lineU).toFixed(4)})`;
+      punchTop.style.transform = `translate3d(0, ${((1 - topU) * 76).toFixed(2)}px, 0)`;
+      punchTop.style.opacity = topU.toFixed(3);
+      punchBottom.style.transform = `translate3d(0, ${(-(1 - botU) * 82).toFixed(2)}px, 0)`;
+      punchBottom.style.opacity = botU.toFixed(3);
+    }
+
+    // Dynamic Reels subtitles in Y 1460..1540 (visible during speech, cleanly faded out for final punchline hold)
+    const subAlpha = beatIdx === 5 ? clamp(1 - invLerp(B4_END, B4_END + 0.35, t), 0, 1) : 1.0;
+    renderSubtitles(t, words, accentHex, subAlpha);
+
+    // 3% Procedural Film Grain pass (shifts deterministically every frame — Gate G2: zero static frames)
+    renderFilmGrain(t);
   };
 
-  // Render deterministic initial frame immediately
-  window.renderAt(0, window.WORDS || FALLBACK_WORDS);
+  // Render deterministic frame 0 immediately on load
+  window.renderAt(0, window.WORDS);
 })();
 </script>
 </body>
