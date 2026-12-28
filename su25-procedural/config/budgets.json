@@ -1,0 +1,80 @@
+{
+  "project": "su25-procedural",
+  "aircraft": "Sukhoi Su-25 / Su-25SM Frogfoot",
+  "engine": "three@0.170.0",
+  "global_budget": {
+    "min_total_tris": 100000,
+    "target_total_tris": 126000,
+    "max_total_tris": 150000,
+    "max_draw_calls": 140,
+    "min_cylinder_radial_segments": 20,
+    "forbid_raw_box_geometry": true,
+    "forbid_math_random": true,
+    "forbid_unflipped_mirror_scale": true
+  },
+  "parts": {
+    "fuselage": {
+      "export": "buildFuselage",
+      "min_tris": 22000,
+      "target_tris": 26000,
+      "max_draw_calls": 18,
+      "description": "48x48+ superellipse hull, Klen-PS optic nose, ABVT-20 bathtub, dorsal spine, GSh-30-2 cannon, offset nose gear bay, port boarding ladder, hatches"
+    },
+    "cockpit": {
+      "export": "buildCockpit",
+      "min_tris": 10000,
+      "target_tris": 13000,
+      "max_draw_calls": 16,
+      "description": "Solidified canopy with armored flat windscreen, heavy framing, starboard hinges, rear-view periscope, K-36L seat, ASP-17BTs-8 HUD, 3D gauges, stick, pilot"
+    },
+    "wings": {
+      "export": "buildWings",
+      "min_tris": 16000,
+      "target_tris": 19000,
+      "max_draw_calls": 14,
+      "description": "High-mounted TsAGI SR-16 wings (3.456m->1.023m, 19.9 deg sweep, -2.5 deg anhedral), lofted root fillets, dogtooth step, wingtip airbrake pods & shielded landing lights"
+    },
+    "wing_mech": {
+      "export": "buildWingMech",
+      "min_tris": 10000,
+      "target_tris": 13000,
+      "max_draw_calls": 18,
+      "description": "5-section slats with section-3 dogtooth (0/6/12 deg), 2-section double-slotted flaps (0/10/40 deg) + track fairings, ailerons on 3 brackets (+/-23 deg), crocodile split airbrakes (+/-55 deg + 90 deg inner petals)"
+    },
+    "engines": {
+      "export": "buildEngines",
+      "min_tris": 16000,
+      "target_tris": 20000,
+      "max_draw_calls": 18,
+      "description": "Twin R-95Sh/R-195 nacelles, 7 deg canted oval intakes, 60mm boundary-layer splitters, recessed duct + 28 twisted compressor blades (InstancedMesh), cooling/VVR/generator scoops, 2.5 deg down-canted nozzles with ejector gap & petals"
+    },
+    "tail": {
+      "export": "buildTail",
+      "min_tris": 8000,
+      "target_tris": 10000,
+      "max_draw_calls": 12,
+      "description": "Tall swept fin with dielectric cap, rudder + separate upper yaw-damper section (2 hinges), +5 deg dihedral horizontal stabilizers (9% airfoil) + elevators (3 hinges), PTU parabrake cone with hinged doors"
+    },
+    "pylons": {
+      "export": "buildPylons",
+      "min_tris": 6000,
+      "target_tris": 8000,
+      "max_draw_calls": 10,
+      "description": "8x beveled BD3-25 pylons with ejector racks & 32 sway braces (InstancedMesh) + 2x outboard APU-60 launch rails"
+    },
+    "ordnance": {
+      "export": "buildOrdnance",
+      "min_tris": 14000,
+      "target_tris": 17000,
+      "max_draw_calls": 16,
+      "description": "True-scale PTB-800 drop tanks, FAB-500 M-62 (2450x400mm), FAB-250 M-62 (1924x300mm) with fuze spinners & box fins, B-8M1 (2760x520mm, 20 recessed tubes), R-60M (2138x120mm, 390mm span)"
+    },
+    "details": {
+      "export": "buildDetails",
+      "min_tris": 8000,
+      "target_tris": 10000,
+      "max_draw_calls": 14,
+      "description": "Asymmetric PVD-18G-3M & PVD-7 pitots, DUA-3 AoA vanes, 8x ASO-2V chaff/flare cassettes (256 cells via InstancedMesh), SPO-15 Bereza fairings, SO-69/RSBN antennas, gear bay doors, static wicks"
+    }
+  }
+}
