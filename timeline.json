@@ -1,219 +1,38 @@
 {
   "meta": {
-    "title": "Парадокс прочности стали: эффект Холла-Петча",
+    "title": "Three.js 3D WebGL Smoke Test (Clearcoat + Wet Floor + Bloom)",
     "width": 1080,
     "height": 1920,
     "fps": 60,
-    "archetype": "swiss-editorial-science",
-    "nominal_duration_s": 22.5,
+    "archetype": "hybrid-3d-hud",
+    "nominal_duration_s": 5.0,
     "loudness_lufs": -14,
-    "true_peak_dbtp": -1.5,
-    "safe_zones": {
-      "title_x": [108, 972],
-      "title_y": [220, 1540],
-      "subtitle_y": [1460, 1540],
-      "progress_bar_y": 205
-    },
-    "typography": {
-      "display": "Montserrat / Inter 800, tracking -0.03em",
-      "accent": "Cormorant Garamond Italic (+15%..+30% scale)",
-      "mono": "JetBrains Mono 500"
-    }
+    "engine": "three@0.170.0-webgl-esm"
   },
   "beats": [
     {
-      "id": "beat_01_hook",
-      "name": "Крючок — Парадокс стали",
+      "id": "smoke_01_orbit_reveal",
       "ratio_start": 0.0,
-      "ratio_end": 0.16,
-      "start_s": 0.0,
-      "end_s": 3.6,
-      "narration": "Любое упрочнение стали делает её хрупкой на морозе. Почти любое.",
-      "on_screen_copy": {
-        "kicker": "01 / ПАРАДОКС СТАЛИ",
-        "headline": "ПРОЧНЕЕ — ЗНАЧИТ",
-        "accent_word": "хрупче?"
-      },
-      "word_triggers": [
-        {
-          "match_stem": "хрупк",
-          "event": "diagonal_ice_crack_and_camera_shake",
-          "fallback_ratio": 0.10,
-          "shake_amp_px": 10,
-          "shake_duration_s": 0.25
-        }
-      ],
-      "visual_metaphor": "Monolithic steel plate with technical hairline markings fractured diagonally by a glowing icy crack",
-      "camera": {
-        "zoom": [1.0, 1.06],
-        "pan_y": [0, 0],
-        "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
-      },
-      "transition_out": {
-        "type": "match_cut_zoom",
-        "target_zoom": 1.8,
-        "detail": "Camera dives directly into the glowing crack, morphing it into a coarse grain boundary in Beat 2"
-      },
-      "color_script": {
-        "bg": "#0B0F14",
-        "accent": "#FF6B35",
-        "secondary": "#38BDF8"
-      },
-      "sfx": [
-        { "at_ratio": 0.01, "cue": "sub_hit_low", "gain_db": -6 },
-        { "at_ratio": 0.10, "cue": "crystalline_ice_crack", "gain_db": -7 }
-      ]
-    },
-    {
-      "id": "beat_02_brittleness",
-      "name": "Физика хладноломкости",
-      "ratio_start": 0.16,
-      "ratio_end": 0.44,
-      "start_s": 3.6,
-      "end_s": 9.9,
-      "narration": "Когда металл остывает до минус шестидесяти, дислокации внутри решётки замирают. Сталь перестаёт гнуться и лопается как стекло по прямой линии.",
-      "on_screen_copy": {
-        "kicker": "02 / ХЛАДНОЛОМКОСТЬ",
-        "headline": "РЕШЁТКА ЗАМИРАЕТ",
-        "counter": "+20°C -> -60°C"
-      },
-      "word_triggers": [
-        {
-          "match_stem": "стекл",
-          "event": "straight_brittle_cleavage",
-          "fallback_ratio": 0.36,
-          "micro_jolt_px": 7
-        }
-      ],
-      "visual_metaphor": "Coarse polycrystalline steel (6 Voronoi grains) with orange dislocations freezing blue below -20°C, crimson vertical stress buildup, and unimpeded straight cleavage fracture",
-      "camera": {
-        "zoom": [1.0, 1.03],
-        "pan_y": [0, -24],
-        "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
-      },
-      "transition_out": {
-        "type": "voronoi_morph",
-        "easing": "easeOutBack",
-        "detail": "Bottom-up spring shockwave subdivides 6 coarse grains directly into 45 fine grains"
-      },
-      "color_script": {
-        "bg": "#0B111A",
-        "accent": "#38BDF8",
-        "stress_peak": "#EF4444"
-      },
-      "sfx": [
-        { "at_ratio": 0.22, "cue": "cryo_freeze_sweep", "gain_db": -10 },
-        { "at_ratio": 0.36, "cue": "glass_cleavage_snap", "gain_db": -6 },
-        { "at_ratio": 0.42, "cue": "lattice_shatter_morph", "gain_db": -8 }
-      ]
-    },
-    {
-      "id": "beat_03_refinement",
-      "name": "Лазейка — Измельчение зерна",
-      "ratio_start": 0.44,
-      "ratio_end": 0.74,
-      "start_s": 9.9,
-      "end_s": 16.65,
-      "narration": "Но есть одна лазейка — измельчение зерна. Когда вместо крупных кристаллов сотни мелких, трещина на каждой границе теряет энергию и глохнет.",
-      "on_screen_copy": {
-        "kicker": "03 / ЛАЗЕЙКА",
-        "headline": "ИЗМЕЛЬЧЕНИЕ",
-        "accent_word": "зерна"
-      },
-      "word_triggers": [
-        {
-          "match_stem": "трещин",
-          "event": "deflected_crack_arrest",
-          "fallback_ratio": 0.56
-        }
-      ],
-      "visual_metaphor": "45 fine Voronoi grains with luminous emerald boundaries; top-down crack deflects 30-60 deg at each boundary, emitting energy sparks, thinning, and arresting at plate midpoint",
-      "camera": {
-        "zoom": [1.0, 1.08],
-        "pan_y": [0, -10],
-        "focus": "crack_arrest_tip",
-        "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
-      },
-      "transition_out": {
-        "type": "line_morph",
-        "detail": "Zig-zag crack path straightens and unfolds directly into the axes and rising curves of Beat 4"
-      },
-      "color_script": {
-        "bg": "#071614",
-        "accent": "#10B981",
-        "spark": "#FF6B35"
-      },
-      "sfx": [
-        { "at_ratio": 0.46, "cue": "emerald_pulse_swell", "gain_db": -10 },
-        { "at_ratio": 0.57, "cue": "spark_deflection_ticks", "gain_db": -9 }
-      ]
-    },
-    {
-      "id": "beat_04_hall_petch",
-      "name": "Двойной прорыв — Эффект Холла-Петча",
-      "ratio_start": 0.74,
-      "ratio_end": 0.90,
-      "start_s": 16.65,
-      "end_s": 20.25,
-      "narration": "Это единственный способ одновременно поднять и прочность, и стойкость к морозу.",
-      "on_screen_copy": {
-        "kicker": "04 / ЭФФЕКТ ХОЛЛА-ПЕТЧА",
-        "headline": "ДВОЙНОЙ РОСТ",
-        "x_axis": "Размер зерна ↓",
-        "series_1": "ПРОЧНОСТЬ ↑",
-        "series_2": "СТОЙКОСТЬ К МОРОЗУ ↑",
-        "formula": "σ ~ d⁻¹/²"
-      },
-      "visual_metaphor": "Minimalist editorial Hall-Petch dual-curve chart with synchronized glowing markers climbing upward as grain size shrinks",
-      "camera": {
-        "zoom": [1.04, 1.0],
-        "pan_x": [-10, 6],
-        "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
-      },
-      "transition_out": {
-        "type": "scale_settle",
-        "detail": "Chart axes collapse cleanly into a single centered 1px horizontal hairline for Beat 5"
-      },
-      "color_script": {
-        "bg": "#0B0F14",
-        "accent": "#10B981",
-        "secondary": "#FF6B35"
-      },
-      "sfx": [
-        { "at_ratio": 0.75, "cue": "curve_draw_harmonic", "gain_db": -9 },
-        { "at_ratio": 0.89, "cue": "hairline_settle_click", "gain_db": -11 }
-      ]
-    },
-    {
-      "id": "beat_05_punchline",
-      "name": "Финальный панчлайн",
-      "ratio_start": 0.90,
       "ratio_end": 1.0,
-      "start_s": 20.25,
-      "end_s": 22.5,
-      "narration": "",
+      "start_s": 0.0,
+      "end_s": 5.0,
+      "narration": "Проверка три-дэ движка. Металл, неон и отражения готовы к рендеру.",
       "on_screen_copy": {
-        "kicker": "05 / ВЫВОД",
-        "headline_above": "МЕЛКОЕ ЗЕРНО",
-        "accent_below": "ломает трещину"
+        "kicker": "3D WEBGL // SMOKE TEST",
+        "footer": "THREE.JS · CLEARCOAT · BLOOM"
       },
-      "visual_metaphor": "Single 1px horizontal steel hairline dividing editorial uppercase headline and glowing italic punchline while top progress bar reaches 100%",
+      "visual_metaphor": "Glossy molten-orange metallic torus with clearcoat and RoomEnvironment orbiting a beveled metallic core cube over a wet planar-reflective floor framed by neon pylons and UnrealBloomPass",
       "camera": {
-        "zoom": [1.0, 1.03],
-        "pan_y": [0, 0],
-        "easing": "linear"
-      },
-      "transition_out": {
-        "type": "continuous_drift_hold",
-        "detail": "Continuous 1.00->1.03 drift + live film grain through final frame (zero dead frames)"
+        "azimuth_rad": [-0.62, 1.18],
+        "radius": [6.5, 5.15],
+        "height_y": [2.25, 1.92],
+        "target": [0, 1.48, 0]
       },
       "color_script": {
-        "bg": "#0B0F14",
-        "accent": "#FF6B35"
-      },
-      "sfx": [
-        { "at_ratio": 0.91, "cue": "final_editorial_resolve", "gain_db": -8 }
-      ]
+        "bg": "#06080D",
+        "accent": "#FF6B35",
+        "rim": "#38BDF8"
+      }
     }
   ]
 }
