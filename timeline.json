@@ -1,38 +1,70 @@
 {
   "meta": {
-    "title": "Three.js 3D WebGL Smoke Test (Clearcoat + Wet Floor + Bloom)",
+    "title": "Sukhoi Su-25SM Frogfoot — 4-Act 3D WebGL Breakdown Showcase",
     "width": 1080,
     "height": 1920,
     "fps": 60,
     "archetype": "hybrid-3d-hud",
-    "nominal_duration_s": 5.0,
+    "nominal_duration_s": 18.0,
     "loudness_lufs": -14,
-    "engine": "three@0.170.0-webgl-esm"
+    "engine": "three@0.170.0-webgl-esm",
+    "aircraft_specs": {
+      "model": "Sukhoi Su-25SM Frogfoot",
+      "length_m": 15.53,
+      "wingspan_m": 14.36,
+      "height_m": 4.80,
+      "wing_sweep_deg": 19.5,
+      "engines": "2x R-95Sh",
+      "pylons": 10,
+      "ordnance": ["4x B-8M rocket pods", "2x PTB-800 drop tanks", "2x Kh-25L/S-25", "2x R-60M"],
+      "liveries": ["VVS 29 RF-91962", "Desert 58"]
+    }
   },
   "beats": [
     {
-      "id": "smoke_01_orbit_reveal",
+      "id": "act_01_chase",
+      "name": "Act 1 — Rear 3/4 Night Chase",
       "ratio_start": 0.0,
-      "ratio_end": 1.0,
+      "ratio_end": 0.2222,
       "start_s": 0.0,
-      "end_s": 5.0,
-      "narration": "Проверка три-дэ движка. Металл, неон и отражения готовы к рендеру.",
-      "on_screen_copy": {
-        "kicker": "3D WEBGL // SMOKE TEST",
-        "footer": "THREE.JS · CLEARCOAT · BLOOM"
-      },
-      "visual_metaphor": "Glossy molten-orange metallic torus with clearcoat and RoomEnvironment orbiting a beveled metallic core cube over a wet planar-reflective floor framed by neon pylons and UnrealBloomPass",
-      "camera": {
-        "azimuth_rad": [-0.62, 1.18],
-        "radius": [6.5, 5.15],
-        "height_y": [2.25, 1.92],
-        "target": [0, 1.48, 0]
-      },
-      "color_script": {
-        "bg": "#06080D",
-        "accent": "#FF6B35",
-        "rim": "#38BDF8"
-      }
+      "end_s": 4.0,
+      "camera": "rear_3_4_chase_through_clouds_and_runway_canyon",
+      "hud": ["Gemini + Blender + Three.js spring badges", "live km/h & altitude HUD"],
+      "shader_mode": "pbr_vvs29"
+    },
+    {
+      "id": "act_02_breakdown",
+      "name": "Act 2 — Strict Side-Profile Viewport Breakdown",
+      "ratio_start": 0.2222,
+      "ratio_end": 0.5278,
+      "start_s": 4.0,
+      "end_s": 9.5,
+      "camera": "strict_side_profile_tracking",
+      "sub_beats": [
+        { "start_s": 4.0, "end_s": 5.8, "shader_mode": "blender_face_sets_black_edges" },
+        { "start_s": 5.8, "end_s": 7.6, "shader_mode": "neon_yellow_wireframe_mesh" },
+        { "start_s": 7.6, "end_s": 9.5, "shader_mode": "full_metallic_pbr_ibl_vvs29_plus_desert58_flash" }
+      ]
+    },
+    {
+      "id": "act_03_salvo",
+      "name": "Act 3 — Front 3/4 Banking Hero Rocket Salvo",
+      "ratio_start": 0.5278,
+      "ratio_end": 0.7778,
+      "start_s": 9.5,
+      "end_s": 14.0,
+      "camera": "front_3_4_banking_hero_with_camera_shake",
+      "vfx": ["12x S-8 3D rockets from 4x B-8M pods", "volumetric smoke trails", "fiery ground explosions", "belly orange flash"]
+    },
+    {
+      "id": "act_04_outro",
+      "name": "Act 4 — High Top-Down Chase Outro + Glass CTA",
+      "ratio_start": 0.7778,
+      "ratio_end": 1.0,
+      "start_s": 14.0,
+      "end_s": 18.0,
+      "camera": "high_top_down_chase_climb",
+      "hud": ["dark glass CTA card"]
     }
   ]
 }
