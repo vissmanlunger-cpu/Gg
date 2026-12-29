@@ -782,24 +782,40 @@ function loftRingsArcLengthUV(rings, options = {}) {
     axialArc.push(axialArc[r - 1] + Math.hypot(c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]));
   }
 
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-
+  // 2. Precompute cumulative perimeter arc length for every ring and reference perimeter
+  //    Using normalized per-ring arc length × integer uTiles preserves arc-length spacing
+  //    within each cross-section while keeping longitudinal seams straight, symmetric,
+  //    and 100% seamless at c = segs on tapered hulls, nacelles, and wings!
+  const ringPerimArcs = new Array(numRings);
+  let refPerim = 0;
   for (let r = 0; r < numRings; r++) {
     const ring = rings[r];
-    // Cumulative perimeter arc length around current ring
     const perimArc = [0];
     for (let i = 1; i <= segs; i++) {
       const p0 = ring[(i - 1) % segs];
       const p1 = ring[i % segs];
       perimArc.push(perimArc[i - 1] + Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]));
     }
+    ringPerimArcs[r] = perimArc;
+    if (perimArc[segs] > refPerim) refPerim = perimArc[segs];
+  }
+  const uTiles = Math.max(1, Math.round(refPerim * uvScaleU));
+
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  for (let r = 0; r < numRings; r++) {
+    const ring = rings[r];
+    const perimArc = ringPerimArcs[r];
+    const totalPerim = perimArc[segs];
     const vCoord = axialArc[r] * uvScaleV;
     for (let c = 0; c <= segs; c++) {
       const pt = ring[c % segs];
       positions.push(pt[0], pt[1], pt[2]);
-      uvs.push(perimArc[c] * uvScaleU, vCoord);
+      const uNorm = totalPerim > 1e-6 ? perimArc[c] / totalPerim : c / segs;
+      const uCoord = uNorm * uTiles;
+      uvs.push(uCoord, vCoord);
     }
   }
 
@@ -824,7 +840,7 @@ function loftRingsArcLengthUV(rings, options = {}) {
     const c0 = centroids[0];
     const centerIdx = positions.length / 3;
     positions.push(c0[0], c0[1], c0[2]);
-    uvs.push(0.5, 0);
+    uvs.push(0.5 * uTiles, 0);
     for (let c = 0; c < segs; c++) {
       if (!flipWinding) indices.push(centerIdx, c + 1, c);
       else indices.push(centerIdx, c, c + 1);
@@ -837,7 +853,7 @@ function loftRingsArcLengthUV(rings, options = {}) {
     const centerIdx = positions.length / 3;
     const base = (numRings - 1) * stride;
     positions.push(cLast[0], cLast[1], cLast[2]);
-    uvs.push(0.5, axialArc[numRings - 1] * uvScaleV);
+    uvs.push(0.5 * uTiles, axialArc[numRings - 1] * uvScaleV);
     for (let c = 0; c < segs; c++) {
       if (!flipWinding) indices.push(centerIdx, base + c, base + c + 1);
       else indices.push(centerIdx, base + c + 1, base + c);
@@ -2277,18 +2293,35 @@ function buildCockpit(ctx) {
   // ---------------------------------------------------------------------------
   // 1. FIXED 60 mm ARMORED WINDSCREEN + SOLIDIFIED HINGED CANOPY GLASS SHELL
   // ---------------------------------------------------------------------------
+  // Curved wrap-around side quarter windows flowing smoothly from nose deck (z=4.90) to front bow (z=4.18)
   const wsStations = resampleStationsCatmullRom([
-    { z: 4.86, rx: 0.30, sillY: 0.38, crownY: 0.62 },
-    { z: 4.54, rx: 0.46, sillY: 0.42, crownY: 0.90 },
-    { z: 4.18, rx: 0.54, sillY: 0.44, crownY: 1.10 }
+    { z: 4.90, rx: 0.250, sillY: 0.35, crownY: 0.39 },
+    { z: 4.54, rx: 0.430, sillY: 0.40, crownY: 0.72 },
+    { z: 4.18, rx: 0.545, sillY: 0.45, crownY: 1.08 }
   ], 8);
   const wsOpen = buildOpenCanopyShell(wsStations, 20);
   const wsSolid = solidifyShell(wsOpen, 0.028);
   addToBucket(tubBuckets, 'canopyGlass', wsSolid);
   wsOpen.dispose();
 
-  const flatWindscreen = makeBeveledPanel(0.46, 0.52, COCKPIT.windscreenThicknessM, 0.012, 1);
-  addToBucket(tubBuckets, 'canopyGlass', flatWindscreen, [0, 0.80, 4.58], [-0.88, 0, 0]);
+  // Exact full-chord 60 mm flat armored windscreen:
+  //   Bottom edge seats flush onto nose deck (z=4.90, y=0.395),
+  //   Top edge leans aft (-Z) directly into vertical front canopy arch (z=4.185, y=1.075).
+  //   In Three.js right-handed XYZ Euler, rotX = atan2(dz, dy) < 0 sends local +Y -> (0, cos, sin) = (+Y, -Z aft)
+  //   and local +Z outer normal -> (0, -sin, cos) = (+Y up, +Z forward).
+  const wsBotY = 0.395, wsBotZ = 4.900;
+  const wsTopY = 1.075, wsTopZ = 4.185;
+  const wsDy = wsTopY - wsBotY;
+  const wsDz = wsTopZ - wsBotZ; // -0.715 (aft toward -Z)
+  const wsLen = Math.hypot(wsDy, wsDz); // 0.9867 m
+  const wsRotX = Math.atan2(wsDz, wsDy); // -0.8105 rad (-46.44 deg from vertical)
+  const wsMidY = 0.5 * (wsBotY + wsTopY);
+  const wsMidZ = 0.5 * (wsBotZ + wsTopZ);
+  const wsNormY = -Math.sin(wsRotX); // +0.7246 (upward)
+  const wsNormZ =  Math.cos(wsRotX); // +0.6891 (forward)
+
+  const flatWindscreen = makeBeveledPanel(0.40, wsLen, COCKPIT.windscreenThicknessM, 0.012, 1);
+  addToBucket(tubBuckets, 'canopyGlass', flatWindscreen, [0, wsMidY, wsMidZ], [wsRotX, 0, 0]);
 
   const mainCanopyKey = [
     { z: 4.16, rx: 0.545, sillY: 0.45, crownY: 1.12 },
@@ -2306,22 +2339,29 @@ function buildCockpit(ctx) {
   // ---------------------------------------------------------------------------
   // 2. HEAVY CANOPY FRAMING BOWS, FLUSH STARBOARD HINGES & REAR-VIEW PERISCOPE
   // ---------------------------------------------------------------------------
-  const frontBow = new THREE.TorusGeometry(0.555, 0.044, 12, 28, Math.PI);
-  addToBucket(tubBuckets, 'accentPanel', frontBow, [0, 0.48, 4.18], [-0.22, 0, 0], [1.0, 1.16, 1.0]);
+  // Vertical front structural bow at z=4.175 meeting topFrame & mainCanopyKey[0] with 0.0 mm wedge gap!
+  const frontBow = new THREE.TorusGeometry(0.545, 0.044, 12, 28, Math.PI);
+  addToBucket(tubBuckets, 'accentPanel', frontBow, [0, 0.45, 4.175], [0, 0, 0], [1.0, 1.22, 1.0]);
 
-  // Armored windscreen frame rails aligned EXACTLY to flatWindscreen plane (-0.88 rad) — zero glass piercing!
+  // Armored windscreen 4-bar frame aligned EXACTLY to full nose-to-bow plane (wsRotX = -0.8105 rad)
   for (const side of [-1, 1]) {
-    const sideFrame = makeBeveledPanel(0.036, 0.54, 0.072, 0.008, 1);
-    addToBucket(tubBuckets, 'accentPanel', sideFrame, [side * 0.244, 0.80, 4.58], [-0.88, 0, 0]);
+    const sideFrame = makeBeveledPanel(0.036, wsLen + 0.02, 0.072, 0.008, 1);
+    addToBucket(tubBuckets, 'accentPanel', sideFrame, [side * 0.214, wsMidY, wsMidZ], [wsRotX, 0, 0]);
   }
-  const topFrame = makeBeveledPanel(0.52, 0.038, 0.072, 0.008, 1);
-  addToBucket(tubBuckets, 'accentPanel', topFrame, [0, 0.80 + 0.26 * Math.cos(0.88), 4.58 - 0.26 * Math.sin(0.88)], [-0.88, 0, 0]);
-  const botFrame = makeBeveledPanel(0.52, 0.038, 0.072, 0.008, 1);
-  addToBucket(tubBuckets, 'accentPanel', botFrame, [0, 0.80 - 0.26 * Math.cos(0.88), 4.58 + 0.26 * Math.sin(0.88)], [-0.88, 0, 0]);
+  const topFrame = makeBeveledPanel(0.46, 0.038, 0.072, 0.008, 1);
+  addToBucket(tubBuckets, 'accentPanel', topFrame, [0, wsTopY, wsTopZ], [wsRotX, 0, 0]);
+  const botFrame = makeBeveledPanel(0.46, 0.038, 0.072, 0.008, 1);
+  addToBucket(tubBuckets, 'accentPanel', botFrame, [0, wsBotY, wsBotZ], [wsRotX, 0, 0]);
 
-  // Sleek thin exterior windscreen wiper blade pressed strictly on OUTER face of flat armored glass!
-  const wiperArm = makeBeveledExtrude([[-0.004, -0.13], [0.004, -0.13], [0.004, 0.13], [-0.004, 0.13]], 0.008, 0.002, 1, 4);
-  addToBucket(tubBuckets, 'darkMetal', wiperArm, [-0.04, 0.80 + 0.036 * Math.sin(0.88), 4.58 + 0.036 * Math.cos(0.88)], [-0.88, 0, 0.16]);
+  // Sleek thin exterior windscreen wiper blade pressed strictly on OUTER face (+36 mm along normal)
+  const wiperArm = makeBeveledExtrude([[-0.004, -0.14], [0.004, -0.14], [0.004, 0.14], [-0.004, 0.14]], 0.008, 0.002, 1, 4);
+  addToBucket(
+    tubBuckets,
+    'darkMetal',
+    wiperArm,
+    [-0.04, wsMidY + 0.036 * wsNormY, wsMidZ + 0.036 * wsNormZ],
+    [wsRotX, 0, 0.14]
+  );
 
   const lidBows = [
     { z: 3.64, r: 0.562, y: 0.49, tilt: -0.04, tube: 0.040 },

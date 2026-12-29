@@ -130,24 +130,40 @@ export function loftRingsArcLengthUV(rings, options = {}) {
     axialArc.push(axialArc[r - 1] + Math.hypot(c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]));
   }
 
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-
+  // 2. Precompute cumulative perimeter arc length for every ring and reference perimeter
+  //    Using normalized per-ring arc length × integer uTiles preserves arc-length spacing
+  //    within each cross-section while keeping longitudinal seams straight, symmetric,
+  //    and 100% seamless at c = segs on tapered hulls, nacelles, and wings!
+  const ringPerimArcs = new Array(numRings);
+  let refPerim = 0;
   for (let r = 0; r < numRings; r++) {
     const ring = rings[r];
-    // Cumulative perimeter arc length around current ring
     const perimArc = [0];
     for (let i = 1; i <= segs; i++) {
       const p0 = ring[(i - 1) % segs];
       const p1 = ring[i % segs];
       perimArc.push(perimArc[i - 1] + Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]));
     }
+    ringPerimArcs[r] = perimArc;
+    if (perimArc[segs] > refPerim) refPerim = perimArc[segs];
+  }
+  const uTiles = Math.max(1, Math.round(refPerim * uvScaleU));
+
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  for (let r = 0; r < numRings; r++) {
+    const ring = rings[r];
+    const perimArc = ringPerimArcs[r];
+    const totalPerim = perimArc[segs];
     const vCoord = axialArc[r] * uvScaleV;
     for (let c = 0; c <= segs; c++) {
       const pt = ring[c % segs];
       positions.push(pt[0], pt[1], pt[2]);
-      uvs.push(perimArc[c] * uvScaleU, vCoord);
+      const uNorm = totalPerim > 1e-6 ? perimArc[c] / totalPerim : c / segs;
+      const uCoord = uNorm * uTiles;
+      uvs.push(uCoord, vCoord);
     }
   }
 
@@ -172,7 +188,7 @@ export function loftRingsArcLengthUV(rings, options = {}) {
     const c0 = centroids[0];
     const centerIdx = positions.length / 3;
     positions.push(c0[0], c0[1], c0[2]);
-    uvs.push(0.5, 0);
+    uvs.push(0.5 * uTiles, 0);
     for (let c = 0; c < segs; c++) {
       if (!flipWinding) indices.push(centerIdx, c + 1, c);
       else indices.push(centerIdx, c, c + 1);
@@ -185,7 +201,7 @@ export function loftRingsArcLengthUV(rings, options = {}) {
     const centerIdx = positions.length / 3;
     const base = (numRings - 1) * stride;
     positions.push(cLast[0], cLast[1], cLast[2]);
-    uvs.push(0.5, axialArc[numRings - 1] * uvScaleV);
+    uvs.push(0.5 * uTiles, axialArc[numRings - 1] * uvScaleV);
     for (let c = 0; c < segs; c++) {
       if (!flipWinding) indices.push(centerIdx, base + c, base + c + 1);
       else indices.push(centerIdx, base + c + 1, base + c);
