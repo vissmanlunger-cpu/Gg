@@ -8,7 +8,7 @@
 //   - Asymmetric starboard-offset nose gear bay (+0.18 m) + main gear bay doors (2.51 m track)
 //   - Recessed 3-section built-in boarding ladder on port flank aft of cockpit
 //   - Beveled avionics hatches (normal-offset >= 0.007 m) + InstancedMesh structural fasteners
-// QA_BUDGET: tris=23836 meshes=7
+// QA_BUDGET: tris=24004 meshes=7
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -150,26 +150,27 @@ export function buildFuselage(ctx) {
   }
 
   // ---------------------------------------------------------------------------
-  // 4. ABVT-20 TITANIUM BELLY ARMOR PLATE + CHINE STRAKES (+0.008 m normal offset)
+  // 4. ABVT-20 TITANIUM BELLY ARMOR PLATE + CHINE STRAKES (flush +0.005 m along flat bathtub!)
   // ---------------------------------------------------------------------------
+  // Confined strictly to flat ABVT-20 bottom (z = 2.25..4.55) so front never overhangs curved nose/GSh-30-2!
   const bellyPlatePts = [
-    [-0.42,  2.10],
-    [ 0.42,  2.10],
-    [ 0.56,  0.40],
-    [ 0.52, -1.55],
-    [ 0.34, -2.05],
-    [-0.34, -2.05],
-    [-0.52, -1.55],
-    [-0.56,  0.40]
+    [-0.24,  1.18],
+    [ 0.24,  1.18],
+    [ 0.44,  0.55],
+    [ 0.46, -0.58],
+    [ 0.34, -1.12],
+    [-0.34, -1.12],
+    [-0.46, -0.58],
+    [-0.44,  0.55]
   ];
-  const bellyPlate = makeBeveledExtrude(bellyPlatePts, 0.034, 0.010, 2);
+  const bellyPlate = makeBeveledExtrude(bellyPlatePts, 0.022, 0.006, 2);
   bellyPlate.rotateX(Math.PI / 2);
-  place(bellyPlate, 'airframeBelly', [0, -0.822, 3.35]);
+  place(bellyPlate, 'airframeBelly', [0, -0.808, 3.36]);
 
-  // Symmetric armored lower chine rubbing strips (mirrored safely via mirrorGeometryX)
-  const chineR = makeBeveledPanel(0.055, 0.045, 3.15, 0.012, 1);
+  // Symmetric armored lower chine rubbing strips tucked cleanly along bathtub chines
+  const chineR = makeBeveledPanel(0.044, 0.036, 2.55, 0.010, 1);
   chineR.rotateZ(-0.42);
-  chineR.translate(0.76, -0.64, 3.45);
+  chineR.translate(0.735, -0.635, 3.40);
   buckets.airframeBelly.push(chineR);
   buckets.airframeBelly.push(mirrorGeometryX(chineR));
 
@@ -246,31 +247,77 @@ export function buildFuselage(ctx) {
   buckets.airframeBelly.push(mirrorGeometryX(mainDoorR));
 
   // ---------------------------------------------------------------------------
-  // 7. RECESSED 3-SECTION BUILT-IN BOARDING LADDER (PORT FLANK AFT OF COCKPIT)
-  //    Anchored strictly to ctx.datums.sockets.boarding_ladder
+  // 7. CONTOURED 3-SECTION BUILT-IN BOARDING LADDER (PORT FLANK AFT OF COCKPIT)
+  //    Follows exact fuselage superellipse cross-section at z = 2.38 (+16 mm proud — zero hull clipping!)
   // ---------------------------------------------------------------------------
   const ladPos = SOCKETS.boarding_ladder;
   const ladH = FUSELAGE_FEATURES.boardingLadder.height;
   const ladW = FUSELAGE_FEATURES.boardingLadder.width;
 
-  // Recessed pocket dark backplate & outer chamfered service frame (+0.008 m offset)
-  place(makeBeveledPanel(0.032, ladH, ladW, 0.007, 1), 'darkMetal', [ladPos[0] + 0.012, ladPos[1], ladPos[2]]);
-  // Top & bottom frame sills
-  place(makeBeveledPanel(0.044, 0.036, ladW + 0.05, 0.008, 1), 'accentPanel', [ladPos[0] - 0.006, ladPos[1] + ladH * 0.5, ladPos[2]]);
-  place(makeBeveledPanel(0.044, 0.036, ladW + 0.05, 0.008, 1), 'accentPanel', [ladPos[0] - 0.006, ladPos[1] - ladH * 0.5, ladPos[2]]);
-  // Twin ladder vertical side rails
+  // Exact left-flank skin X(y) at z = 2.38 (cy=-0.12, rx=0.870, ryTop=0.88, ryBot=0.675, sTop=2.45, sBot=3.68)
+  const hullLeftXAtLadder = (y) => {
+    const dy = y - (-0.12);
+    if (dy >= 0) {
+      const f = Math.min(0.98, dy / 0.88);
+      return -0.870 * Math.pow(1.0 - Math.pow(f, 2.45), 1.0 / 2.45);
+    }
+    const f = Math.min(0.98, (-dy) / 0.675);
+    return -0.870 * Math.pow(1.0 - Math.pow(f, 3.68), 1.0 / 3.68);
+  };
+
+  const ladYBot = ladPos[1] - ladH * 0.44; // -0.542 m
+  const ladYTop = ladPos[1] + ladH * 0.46; // +0.322 m
+
+  // Contoured dark backing niche plate hugging curved hull flank (+6 mm proud so entire ladder recess reads cleanly!)
+  const backSegs = 6;
+  const backPos = [];
+  const backUvs = [];
+  const backIdx = [];
+  for (let i = 0; i <= backSegs; i++) {
+    const v = i / backSegs;
+    const ly = ladYBot + (ladYTop - ladYBot) * v;
+    const lx = hullLeftXAtLadder(ly) - 0.008;
+    backPos.push(lx, ly, ladPos[2] - ladW * 0.5);
+    backPos.push(lx, ly, ladPos[2] + ladW * 0.5);
+    backUvs.push(0, v, 1, v);
+  }
+  for (let i = 0; i < backSegs; i++) {
+    const a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1;
+    // Left flank (-X outward): (+Z) x (+Y) = -X => (a, b, c) faces -X outward!
+    backIdx.push(a, b, c, b, d, c);
+  }
+  const backGeo = new THREE.BufferGeometry();
+  backGeo.setAttribute('position', new THREE.Float32BufferAttribute(backPos, 3));
+  backGeo.setAttribute('uv', new THREE.Float32BufferAttribute(backUvs, 2));
+  backGeo.setIndex(backIdx);
+  backGeo.computeVertexNormals();
+  buckets.darkMetal.push(backGeo);
+
+  // Top & bottom beveled frame sills seated cleanly on curved hull flank
+  place(makeBeveledPanel(0.036, 0.032, ladW + 0.04, 0.006, 1), 'accentPanel', [hullLeftXAtLadder(ladYTop) - 0.010, ladYTop, ladPos[2]], [0, 0, -0.26]);
+  place(makeBeveledPanel(0.036, 0.032, ladW + 0.04, 0.006, 1), 'accentPanel', [hullLeftXAtLadder(ladYBot) - 0.010, ladYBot, ladPos[2]], [0, 0,  0.22]);
+
+  // Twin curved titanium vertical side rails strictly +16 mm outside curved fuselage skin!
   for (const rSign of [-0.5, 0.5]) {
-    place(makeBeveledPanel(0.038, ladH, 0.032, 0.007, 1), 'titanium', [ladPos[0] - 0.010, ladPos[1], ladPos[2] + rSign * (ladW - 0.03)]);
+    const railPts = [];
+    for (let i = 0; i <= 6; i++) {
+      const ly = ladYBot + (ladYTop - ladYBot) * (i / 6);
+      railPts.push(new THREE.Vector3(hullLeftXAtLadder(ly) - 0.018, ly, ladPos[2] + rSign * (ladW - 0.03)));
+    }
+    const railCurve = new THREE.CatmullRomCurve3(railPts);
+    buckets.titanium.push(new THREE.TubeGeometry(railCurve, 12, 0.014, 10, false));
   }
-  // 5 anti-slip beveled rungs + lower fold-out stirrup step
+
+  // All 5 anti-slip horizontal rungs riding +18 mm proud outside curved skin (100% visible!)
   for (let i = 0; i < 5; i++) {
-    const ry = ladPos[1] - ladH * 0.38 + (i / 4) * (ladH * 0.76);
-    const rung = new THREE.CylinderGeometry(0.012, 0.012, ladW - 0.04, 20);
+    const ry = ladYBot + 0.08 + (i / 4) * (ladYTop - ladYBot - 0.16);
+    const rung = new THREE.CylinderGeometry(0.012, 0.012, ladW - 0.03, 20);
     rung.rotateX(Math.PI / 2);
-    place(rung, 'titanium', [ladPos[0] - 0.016, ry, ladPos[2]]);
+    place(rung, 'titanium', [hullLeftXAtLadder(ry) - 0.019, ry, ladPos[2]]);
   }
-  // Quick-release latch handle above boarding ladder
-  place(makeBeveledPanel(0.022, 0.045, 0.095, 0.006, 1), 'titanium', [ladPos[0] - 0.012, ladPos[1] + ladH * 0.5 + 0.055, ladPos[2]]);
+  // Quick-release latch handle above boarding ladder flush on upper flank
+  const latchY = ladYTop + 0.055;
+  place(makeBeveledPanel(0.020, 0.042, 0.090, 0.005, 1), 'titanium', [hullLeftXAtLadder(latchY) - 0.010, latchY, ladPos[2]], [0, 0, -0.28]);
 
   // ---------------------------------------------------------------------------
   // 8. AVIONICS ACCESS HATCHES & SERVICE PANELS (mirrored safely via mirrorGeometryX!)

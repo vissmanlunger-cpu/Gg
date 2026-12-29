@@ -9,7 +9,7 @@
 //   - Wingtip airbrake pods (14.36 m exact wingspan) with aft internal hydraulic actuator core
 //   - Under-pod landing/taxi lights with solidified anti-glare shields + port/starboard ANO nav lights
 //   - Flush-offset fuel filler caps, access hatches & 10 machined pylon hardpoint pads
-// QA_BUDGET: tris=18676 meshes=8
+// QA_BUDGET: tris=18724 meshes=8
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -420,23 +420,72 @@ export function buildWings(ctx) {
     addSymmetric(capR, 'titanium');
   }
 
-  // 7c. Upper & lower inspection access hatches (normal-offset >= 0.006 m)
+  // 7c. Airfoil-conforming curved inspection access hatches (uniformly +0.005 m proud along wing profile!)
+  function buildWingSkinPatch(x0, x1, c0, c1, isUpper, lift = 0.005) {
+    const spanSteps = 4;
+    const chordSteps = 5;
+    const cols = chordSteps + 1;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const sign = isUpper ? 1 : -1;
+
+    for (let r = 0; r <= spanSteps; r++) {
+      const v = r / spanSteps;
+      const x = x0 + (x1 - x0) * v;
+      const hasDt = x >= WING.dogtoothX;
+      const st = makeWingStation(x, hasDt, 0.0, 1.0);
+      const cosTw = Math.cos(st.twistRad);
+      const sinTw = Math.sin(st.twistRad);
+      for (let c = 0; c <= chordSteps; c++) {
+        const u = c / chordSteps;
+        const xNorm = c0 + (c1 - c0) * u;
+        const { yt, yc } = evalAirfoilPoint(xNorm, st.thickness, st.camber, 0.42);
+        const localZ = -xNorm * st.chord;
+        const localY = (yc + sign * yt) * st.chord + sign * lift;
+        const dz = localZ + st.chord * 0.25;
+        const rz = dz * cosTw - localY * sinTw - st.chord * 0.25;
+        const ry = dz * sinTw + localY * cosTw;
+        positions.push(x, st.y + ry, st.leadZ + rz);
+        uvs.push(u, v);
+      }
+    }
+
+    for (let r = 0; r < spanSteps; r++) {
+      for (let c = 0; c < chordSteps; c++) {
+        const a = r * cols + c;
+        const b = r * cols + c + 1;
+        const d = (r + 1) * cols + c;
+        const e = (r + 1) * cols + c + 1;
+        // Starboard (+X span r, -Z chord c): upper (+Y outward) -> (a, d, b); lower (-Y outward) -> (a, b, d)
+        if (isUpper) {
+          indices.push(a, d, b);
+          indices.push(b, d, e);
+        } else {
+          indices.push(a, b, d);
+          indices.push(b, e, d);
+        }
+      }
+    }
+
+    const open = new THREE.BufferGeometry();
+    open.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    open.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    open.setIndex(indices);
+    open.computeVertexNormals();
+    const solid = solidifyShell(open, 0.006);
+    open.dispose();
+    return solid;
+  }
+
   const wingHatches = [
-    { x: 2.38, cFrac: 0.52, w: 0.42, l: 0.46, upper: true },
-    { x: 4.42, cFrac: 0.48, w: 0.34, l: 0.36, upper: true },
-    { x: 2.65, cFrac: 0.44, w: 0.38, l: 0.44, upper: false }
+    { x0: 2.15, x1: 2.62, c0: 0.42, c1: 0.60, upper: true },
+    { x0: 4.18, x1: 4.58, c0: 0.38, c1: 0.56, upper: true },
+    { x0: 2.42, x1: 2.86, c0: 0.36, c1: 0.54, upper: false }
   ];
   for (const h of wingHatches) {
-    const ch = wingChord(h.x);
-    const th = wingThickness(h.x) / ch;
-    const { yt, yc } = evalAirfoilPoint(h.cFrac, th, WING.camber, 0.42);
-    const sign = h.upper ? 1 : -1;
-    const yPos = wingY(h.x) + (yc + sign * yt) * ch + sign * 0.006;
-    const zPos = wingLeZ(h.x) - ch * h.cFrac;
-    const panelR = makeBeveledPanel(h.w, 0.012, h.l, 0.004, 1);
-    panelR.rotateZ(WING.anhedralRad);
-    panelR.translate(h.x, yPos, zPos);
-    addSymmetric(panelR, h.upper ? 'accentPanel' : 'airframeBelly');
+    const patchR = buildWingSkinPatch(h.x0, h.x1, h.c0, h.c1, h.upper, 0.005);
+    addSymmetric(patchR, h.upper ? 'accentPanel' : 'airframeBelly');
   }
 
   // ---------------------------------------------------------------------------

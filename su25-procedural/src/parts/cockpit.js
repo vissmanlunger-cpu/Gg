@@ -8,7 +8,7 @@
 //   - Glare shield, textured Russian instrument panel + 8 3D gauge bezels
 //   - ASP-17BTs-8 optical sight / HUD + gun-camera housing + control stick (РУС) + throttles
 //   - Detailed pilot figure in ZSh-7 flight helmet, visor, KM-34 oxygen mask & corrugated hose
-// QA_BUDGET: tris=16720 meshes=12
+// QA_BUDGET: tris=17308 meshes=12
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -175,111 +175,131 @@ export function buildCockpit(ctx) {
   mainOpen.dispose();
 
   // ---------------------------------------------------------------------------
-  // 2. HEAVY CANOPY FRAMING BOWS, STARBOARD HINGES & REAR-VIEW PERISCOPE
+  // 2. HEAVY CANOPY FRAMING BOWS, FLUSH STARBOARD HINGES & REAR-VIEW PERISCOPE
   // ---------------------------------------------------------------------------
-  const frontBow = new THREE.TorusGeometry(0.555, 0.048, 12, 28, Math.PI);
-  addToBucket(tubBuckets, 'accentPanel', frontBow, [0, 0.48, 4.18], [-0.22, 0, 0], [1.0, 1.18, 1.0]);
+  const frontBow = new THREE.TorusGeometry(0.555, 0.044, 12, 28, Math.PI);
+  addToBucket(tubBuckets, 'accentPanel', frontBow, [0, 0.48, 4.18], [-0.22, 0, 0], [1.0, 1.16, 1.0]);
+
+  // Armored windscreen frame rails aligned EXACTLY to flatWindscreen plane (-0.88 rad) — zero glass piercing!
   for (const side of [-1, 1]) {
-    const pillar = makeBeveledPanel(0.058, 0.058, 0.78, 0.014, 1);
-    addToBucket(tubBuckets, 'accentPanel', pillar, [side * 0.25, 0.76, 4.54], [-0.74, side * -0.28, 0]);
+    const sideFrame = makeBeveledPanel(0.036, 0.54, 0.072, 0.008, 1);
+    addToBucket(tubBuckets, 'accentPanel', sideFrame, [side * 0.244, 0.80, 4.58], [-0.88, 0, 0]);
   }
+  const topFrame = makeBeveledPanel(0.52, 0.038, 0.072, 0.008, 1);
+  addToBucket(tubBuckets, 'accentPanel', topFrame, [0, 0.80 + 0.26 * Math.cos(0.88), 4.58 - 0.26 * Math.sin(0.88)], [-0.88, 0, 0]);
+  const botFrame = makeBeveledPanel(0.52, 0.038, 0.072, 0.008, 1);
+  addToBucket(tubBuckets, 'accentPanel', botFrame, [0, 0.80 - 0.26 * Math.cos(0.88), 4.58 + 0.26 * Math.sin(0.88)], [-0.88, 0, 0]);
+
+  // Sleek thin exterior windscreen wiper blade pressed strictly on OUTER face of flat armored glass!
+  const wiperArm = makeBeveledExtrude([[-0.004, -0.13], [0.004, -0.13], [0.004, 0.13], [-0.004, 0.13]], 0.008, 0.002, 1, 4);
+  addToBucket(tubBuckets, 'darkMetal', wiperArm, [-0.04, 0.80 + 0.036 * Math.sin(0.88), 4.58 + 0.036 * Math.cos(0.88)], [-0.88, 0, 0.16]);
 
   const lidBows = [
-    { z: 3.62, r: 0.570, y: 0.52, tilt: -0.04, tube: 0.044 },
-    { z: 2.66, r: 0.515, y: 0.52, tilt:  0.14, tube: 0.056 },
-    { z: 2.14, r: 0.425, y: 0.54, tilt:  0.22, tube: 0.052 }
+    { z: 3.64, r: 0.562, y: 0.49, tilt: -0.04, tube: 0.040 },
+    { z: 2.66, r: 0.505, y: 0.50, tilt:  0.14, tube: 0.050 },
+    { z: 2.14, r: 0.415, y: 0.53, tilt:  0.22, tube: 0.046 }
   ];
   for (const b of lidBows) {
     const bow = new THREE.TorusGeometry(b.r, b.tube, 12, 28, Math.PI);
-    addToBucket(lidBuckets, 'accentPanel', bow, [0, b.y, b.z], [b.tilt, 0, 0], [1.0, 1.18, 1.0], true);
-  }
-  for (const side of [-1, 1]) {
-    const sill = makeBeveledPanel(0.072, 0.078, 2.08, 0.014, 1);
-    addToBucket(lidBuckets, 'titanium', sill, [side * 0.55, 0.45, 3.12], null, null, true);
+    addToBucket(lidBuckets, 'accentPanel', bow, [0, b.y, b.z], [b.tilt, 0, 0], [1.0, 1.24, 1.0], true);
   }
 
-  // 3 Starboard Side-Opening Hinges (+X sill) + Pneumatic Opening Strut
-  for (const hz of [3.96, 3.22, 2.48]) {
-    const knuckle = new THREE.CylinderGeometry(0.024, 0.024, 0.14, 20);
+  // Tapered canopy sill rails following EXACT curved rim of mainCanopyKey (zero overhanging bar at rear!)
+  for (const side of [-1, 1]) {
+    const sillCurve = new THREE.CatmullRomCurve3(
+      mainCanopyKey.map((st) => new THREE.Vector3(side * st.rx, st.sillY, st.z))
+    );
+    const sillTube = new THREE.TubeGeometry(sillCurve, 14, 0.034, 10, false);
+    addToBucket(lidBuckets, 'titanium', sillTube, null, null, null, true);
+  }
+
+  // 3 Starboard Side-Opening Hinges strictly along straight mid-forward hinge rail (z = 3.92, 3.46, 3.00)
+  for (const hz of [3.92, 3.46, 3.00]) {
+    const knuckle = new THREE.CylinderGeometry(0.020, 0.020, 0.11, 20);
     knuckle.rotateX(Math.PI / 2);
-    addToBucket(lidBuckets, 'titanium', knuckle, [hingeX + 0.02, hingeY, hz], null, null, true);
+    addToBucket(lidBuckets, 'titanium', knuckle, [hingeX + 0.012, hingeY, hz], null, null, true);
 
-    const strap = makeBeveledPanel(0.08, 0.026, 0.09, 0.006, 1);
-    addToBucket(lidBuckets, 'titanium', strap, [hingeX - 0.02, hingeY + 0.02, hz], null, null, true);
+    const strap = makeBeveledPanel(0.064, 0.022, 0.082, 0.005, 1);
+    addToBucket(lidBuckets, 'titanium', strap, [hingeX - 0.016, hingeY + 0.014, hz], null, null, true);
   }
-  const canopyStrut = new THREE.CylinderGeometry(0.014, 0.018, 0.62, 20);
-  addToBucket(tubBuckets, 'titanium', canopyStrut, [hingeX - 0.08, 0.52, 2.75], [0.12, 0, 0.34]);
+  // Pneumatic canopy strut tucked neatly inside starboard cockpit bay rim
+  const canopyStrut = new THREE.CylinderGeometry(0.012, 0.015, 0.42, 20);
+  addToBucket(tubBuckets, 'titanium', canopyStrut, [0.43, 0.42, 2.92], [0.10, 0, 0.28]);
 
-  // Iconic Su-25 Rear-View Periscope (перископ заднего обзора) on top of main canopy frame
+  // Iconic Su-25 Rear-View Periscope pressed solidly onto canopy crown bow (embedded 15 mm, zero gap!)
   const pPos = COCKPIT.periscopePos;
+  const periZ = 3.70;
+  const periY = 1.215; // canopy crown at z=3.70 is ~1.23 -> base embeds 18 mm cleanly into canopy bow!
   const periProfile = [
-    [-0.18, -0.02], [0.16, -0.02], [0.10, 0.095], [-0.14, 0.105]
+    [-0.16, -0.035], [0.14, -0.035], [0.09, 0.072], [-0.13, 0.082]
   ];
-  const periHousing = makeBeveledExtrude(periProfile, 0.15, 0.016, 2);
+  const periHousing = makeBeveledExtrude(periProfile, 0.135, 0.014, 2);
   periHousing.rotateY(Math.PI / 2);
-  addToBucket(lidBuckets, 'accentPanel', periHousing, [pPos[0], pPos[1] + 0.03, pPos[2]], null, null, true);
-  addToBucket(lidBuckets, 'titanium', makeBeveledPanel(0.14, 0.022, 0.10, 0.005, 1), [pPos[0], pPos[1] + 0.125, pPos[2] - 0.12], [-0.18, 0, 0], null, true);
-  addToBucket(lidBuckets, 'klenOptic', makeBeveledPanel(0.11, 0.068, 0.018, 0.004, 1), [pPos[0], pPos[1] + 0.055, pPos[2] - 0.14], [0.24, 0, 0], null, true);
+  addToBucket(lidBuckets, 'accentPanel', periHousing, [pPos[0], periY, periZ], null, null, true);
+  addToBucket(lidBuckets, 'titanium', makeBeveledPanel(0.125, 0.018, 0.075, 0.004, 1), [pPos[0], periY + 0.078, periZ - 0.06], [-0.14, 0, 0], null, true);
+  addToBucket(lidBuckets, 'klenOptic', makeBeveledPanel(0.098, 0.056, 0.016, 0.003, 1), [pPos[0], periY + 0.032, periZ - 0.092], [0.18, 0, 0], null, true);
 
   // ---------------------------------------------------------------------------
-  // 3. ARMORED COCKPIT TUB, CONSOLES, GLARE SHIELD & 3D INSTRUMENT PANEL
+  // 3. ARMORED COCKPIT TUB, RECESSED CONSOLES (< sillY!), GLARE SHIELD & 3D PANEL
   // ---------------------------------------------------------------------------
-  addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.92, 0.08, 2.38, 0.018, 1), [0, 0.12, 3.32]);
+  // Narrowed strictly inside ABVT-20 fuselage wall (max |x| <= 0.40, top y <= 0.34 < sillY 0.44!)
+  addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.66, 0.07, 1.92, 0.016, 1), [0, 0.12, 3.24]);
   for (const side of [-1, 1]) {
-    addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.18, 0.24, 1.65, 0.020, 1), [side * 0.42, 0.28, 3.45]);
+    addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.11, 0.17, 1.32, 0.016, 1), [side * 0.34, 0.24, 3.34]);
     for (let s = 0; s < 4; s++) {
-      addToBucket(tubBuckets, 'titanium', makeBeveledPanel(0.12, 0.03, 0.05, 0.006, 1), [side * 0.42, 0.41, 4.02 - s * 0.30]);
+      addToBucket(tubBuckets, 'titanium', makeBeveledPanel(0.08, 0.022, 0.044, 0.005, 1), [side * 0.34, 0.335, 3.84 - s * 0.28]);
     }
   }
-  addToBucket(tubBuckets, 'accentPanel', makeBeveledPanel(0.84, 0.56, 0.18, 0.035, 1), [0, 0.54, 2.48], [0.16, 0, 0]);
+  addToBucket(tubBuckets, 'accentPanel', makeBeveledPanel(0.68, 0.50, 0.14, 0.028, 1), [0, 0.48, 2.48], [0.16, 0, 0]);
 
-  const panPos = COCKPIT.panelPos;
-  addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.82, 0.12, 0.56, 0.028, 1), [panPos[0], panPos[1] + 0.20, panPos[2] + 0.18], [0.20, 0, 0]);
-  addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.74, 0.36, 0.10, 0.016, 1), [panPos[0], panPos[1], panPos[2]], [-0.24, 0, 0]);
+  const panPos = [COCKPIT.panelPos[0], COCKPIT.panelPos[1] - 0.01, COCKPIT.panelPos[2] - 0.10]; // z = 4.04 strictly inside!
+  addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.58, 0.08, 0.38, 0.020, 1), [panPos[0], panPos[1] + 0.19, panPos[2] + 0.10], [0.18, 0, 0]);
+  addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.56, 0.32, 0.08, 0.014, 1), [panPos[0], panPos[1], panPos[2]], [-0.22, 0, 0]);
 
-  const dialFace = new THREE.PlaneGeometry(0.68, 0.30);
+  const dialFace = new THREE.PlaneGeometry(0.52, 0.26);
   dialFace.rotateY(Math.PI);
-  addToBucket(tubBuckets, 'cockpitPanel', dialFace, [panPos[0], panPos[1] + 0.01, panPos[2] - 0.058], [-0.24, 0, 0]);
+  addToBucket(tubBuckets, 'cockpitPanel', dialFace, [panPos[0], panPos[1] + 0.01, panPos[2] - 0.046], [-0.22, 0, 0]);
 
   // 8 physical 3D metallic gauge bezels across upper & lower instrument rows
-  const bezelProto = new THREE.TorusGeometry(0.036, 0.007, 8, 18);
+  const bezelProto = new THREE.TorusGeometry(0.030, 0.006, 8, 18);
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 4; col++) {
-      const gx = -0.21 + col * 0.14;
-      const gy = panPos[1] + 0.068 - row * 0.115;
-      const gz = panPos[2] - 0.064 - row * 0.026;
-      addToBucket(tubBuckets, 'titanium', bezelProto, [gx, gy, gz], [-0.24, 0, 0]);
+      const gx = -0.165 + col * 0.11;
+      const gy = panPos[1] + 0.060 - row * 0.100;
+      const gz = panPos[2] - 0.050 - row * 0.022;
+      addToBucket(tubBuckets, 'titanium', bezelProto, [gx, gy, gz], [-0.22, 0, 0]);
     }
   }
 
   // ---------------------------------------------------------------------------
-  // 4. ASP-17BTs-8 OPTICAL SIGHT / HUD (ИЛС) + GUN CAMERA (СШ-45) + STICK & THROTTLES
+  // 4. ASP-17BTs-8 OPTICAL SIGHT / HUD (100% INSIDE BEHIND WINDSCREEN!) + STICK & THROTTLES
   // ---------------------------------------------------------------------------
-  const hudPos = COCKPIT.hudPos;
-  addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.24, 0.11, 0.28, 0.016, 1), [hudPos[0], hudPos[1], hudPos[2]]);
-  const hudBarrel = new THREE.CylinderGeometry(0.058, 0.066, 0.06, 24);
-  addToBucket(tubBuckets, 'titanium', hudBarrel, [hudPos[0], hudPos[1] + 0.07, hudPos[2] + 0.02]);
+  const hudPos = [COCKPIT.hudPos[0], COCKPIT.hudPos[1] - 0.05, COCKPIT.hudPos[2] - 0.18]; // [0, 0.57, 4.00] strictly inside!
+  addToBucket(tubBuckets, 'darkMetal', makeBeveledPanel(0.20, 0.09, 0.22, 0.014, 1), [hudPos[0], hudPos[1], hudPos[2]]);
+  const hudBarrel = new THREE.CylinderGeometry(0.048, 0.054, 0.05, 24);
+  addToBucket(tubBuckets, 'titanium', hudBarrel, [hudPos[0], hudPos[1] + 0.06, hudPos[2] + 0.01]);
   for (const side of [-1, 1]) {
-    addToBucket(tubBuckets, 'titanium', makeBeveledPanel(0.018, 0.19, 0.036, 0.004, 1), [hudPos[0] + side * 0.105, hudPos[1] + 0.15, hudPos[2] - 0.02], [0.46, 0, 0]);
+    addToBucket(tubBuckets, 'titanium', makeBeveledPanel(0.014, 0.15, 0.028, 0.003, 1), [hudPos[0] + side * 0.088, hudPos[1] + 0.125, hudPos[2] - 0.02], [0.44, 0, 0]);
   }
-  const gunCam = new THREE.CylinderGeometry(0.028, 0.032, 0.16, 20);
+  const gunCam = new THREE.CylinderGeometry(0.024, 0.028, 0.13, 20);
   gunCam.rotateX(Math.PI / 2);
-  addToBucket(tubBuckets, 'darkMetal', gunCam, [hudPos[0] + 0.13, hudPos[1] + 0.04, hudPos[2] + 0.04]);
-  addToBucket(tubBuckets, 'hudGlass', makeBeveledPanel(0.19, 0.17, 0.012, 0.003, 1), [hudPos[0], hudPos[1] + 0.155, hudPos[2] - 0.02], [0.46, 0, 0]);
+  addToBucket(tubBuckets, 'darkMetal', gunCam, [hudPos[0] + 0.105, hudPos[1] + 0.035, hudPos[2] + 0.01]);
+  addToBucket(tubBuckets, 'hudGlass', makeBeveledPanel(0.16, 0.14, 0.010, 0.003, 1), [hudPos[0], hudPos[1] + 0.130, hudPos[2] - 0.02], [0.44, 0, 0]);
 
   const stPos = COCKPIT.stickPos;
-  const stickBoot = new THREE.CylinderGeometry(0.028, 0.058, 0.09, 20);
+  const stickBoot = new THREE.CylinderGeometry(0.026, 0.052, 0.09, 20);
   addToBucket(tubBuckets, 'darkMetal', stickBoot, [stPos[0], stPos[1] - 0.12, stPos[2]]);
-  const stickShaft = new THREE.CylinderGeometry(0.016, 0.020, 0.34, 20);
+  const stickShaft = new THREE.CylinderGeometry(0.015, 0.018, 0.34, 20);
   addToBucket(tubBuckets, 'darkMetal', stickShaft, [stPos[0], stPos[1] + 0.04, stPos[2] - 0.02], [-0.14, 0, 0]);
-  addToBucket(tubBuckets, 'titanium', makeBeveledPanel(0.048, 0.11, 0.062, 0.014, 1), [stPos[0], stPos[1] + 0.22, stPos[2] - 0.05], [-0.22, 0, 0]);
+  addToBucket(tubBuckets, 'titanium', makeBeveledPanel(0.044, 0.10, 0.058, 0.012, 1), [stPos[0], stPos[1] + 0.22, stPos[2] - 0.05], [-0.22, 0, 0]);
 
-  for (const tx of [-0.41, -0.37]) {
-    const tLever = new THREE.CylinderGeometry(0.010, 0.012, 0.16, 20);
-    addToBucket(tubBuckets, 'titanium', tLever, [tx, 0.44, 3.68], [0.28, 0, 0]);
-    const tGrip = new THREE.CylinderGeometry(0.018, 0.018, 0.045, 20);
+  // Twin throttles tucked strictly inside port console below sillY (0.44 m)!
+  for (const tx of [-0.345, -0.315]) {
+    const tLever = new THREE.CylinderGeometry(0.009, 0.011, 0.14, 20);
+    addToBucket(tubBuckets, 'titanium', tLever, [tx, 0.36, 3.62], [0.26, 0, 0]);
+    const tGrip = new THREE.CylinderGeometry(0.016, 0.016, 0.038, 20);
     tGrip.rotateZ(Math.PI / 2);
-    addToBucket(tubBuckets, 'darkMetal', tGrip, [tx, 0.51, 3.71]);
+    addToBucket(tubBuckets, 'darkMetal', tGrip, [tx, 0.42, 3.65]);
   }
 
   // ---------------------------------------------------------------------------
@@ -345,23 +365,23 @@ export function buildCockpit(ctx) {
   for (const side of [-1, 1]) {
     const armCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(pX + side * 0.215, pY + 0.255, pZ + 0.085),
-      new THREE.Vector3(pX + side * 0.245, pY + 0.145, pZ + 0.210),
-      new THREE.Vector3(pX + side * 0.235, pY + 0.085, pZ + 0.355),
+      new THREE.Vector3(pX + side * 0.235, pY + 0.140, pZ + 0.210),
+      new THREE.Vector3(pX + side * 0.220, pY + 0.060, pZ + 0.345),
       side < 0
-        ? new THREE.Vector3(-0.375, 0.505, 3.675)
-        : new THREE.Vector3(0.018, 0.525, 3.685)
+        ? new THREE.Vector3(-0.325, 0.425, 3.635)
+        : new THREE.Vector3(0.015, 0.515, 3.675)
     ]);
     const sleeveGeo = buildTaperedSleeve(armCurve, [0.074, 0.062, 0.054, 0.044, 0.036], 10, 14);
     tubBuckets.ordnanceOlive.push(sleeveGeo);
 
-    // Gloved pilot hand gripping stick (right) & twin throttles (left)
-    const handGeo = new THREE.SphereGeometry(0.040, 12, 10);
-    handGeo.scale(0.92, 0.86, 1.22);
+    // Gloved pilot hand gripping stick (right) & recessed twin throttles (left)
+    const handGeo = new THREE.SphereGeometry(0.038, 12, 10);
+    handGeo.scale(0.92, 0.86, 1.20);
     addToBucket(
       tubBuckets,
       'darkMetal',
       handGeo,
-      side < 0 ? [-0.38, 0.51, 3.70] : [0.005, 0.53, 3.70]
+      side < 0 ? [-0.330, 0.425, 3.65] : [0.005, 0.525, 3.69]
     );
   }
 

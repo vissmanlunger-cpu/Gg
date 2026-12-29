@@ -9,7 +9,7 @@
 //   - 2x outboard APU-60 missile launch rails (station 5 L/R) with machined T-rail,
 //     nitrogen seeker-cooling bottle fairing & rear exhaust deflector
 //   - Anchored strictly to ctx.datums.PYLON_STATIONS & SOCKETS.pylons
-// QA_BUDGET: tris=9808 meshes=6
+// QA_BUDGET: tris=9424 meshes=6
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -127,12 +127,28 @@ export function buildPylons(ctx) {
       hookGeo.dispose();
 
       // Collect 4 angled sway-brace transforms per BD3-25 (8 x 4 = 32 instances!)
+      // Compute exact contact point on each specific store's cylinder (PTB-800, FAB-500, B-8M1, FAB-250)
+      // embedding braceFoot 5 mm INTO the store skin -> strictly 0.0 mm air gap!
+      const storeSpec = datums.ORDNANCE_SPECS[ps.store];
+      const storeR = storeSpec ? storeSpec.diameter * 0.5 : 0.20;
+      const storeCy = ps.storeCenter[1];
+      const contactPhi = 0.58; // ~33 deg off top vertical centerline
+      const rEmbed = storeR - 0.005; // 5 mm solid engagement into casing
       const braceZOffsets = [-0.26, 0.26];
       for (const dz of braceZOffsets) {
         for (const sSide of [-1, 1]) {
+          const rootX = wx + sSide * 0.038;
+          const rootY = ry + 0.016;
+          const hitX = wx + sSide * rEmbed * Math.sin(contactPhi);
+          const hitY = storeCy + rEmbed * Math.cos(contactPhi);
+          const vx = hitX - rootX;
+          const vy = hitY - rootY; // strictly negative (downward)
+          const braceLen = Math.hypot(vx, vy);
+          const rotZ = Math.atan2(vx, -vy);
           swayBraceTransforms.push({
-            pos: [wx + sSide * 0.042, ry + 0.016, wz + 0.08 + dz],
-            rot: [0, 0, sSide * 0.68] // angled down & outward to grip store casing!
+            pos: [rootX, rootY, wz + 0.08 + dz],
+            rot: [0, 0, rotZ],
+            scaleY: braceLen / 0.110
           });
           boltTransforms.push({
             pos: [wx + sSide * 0.044, ry + 0.048, wz + 0.08 + dz],
@@ -184,10 +200,13 @@ export function buildPylons(ctx) {
   // ---------------------------------------------------------------------------
   // 2. INSTANCED SWAY BRACES (32 instances = 1 draw call!) & EJECTOR BOLTS (32 = 1 DC!)
   // ---------------------------------------------------------------------------
-  const armPts = [[-0.013, -0.102], [0.013, -0.102], [0.015, 0.008], [-0.015, 0.008]];
-  const braceArm = makeBeveledExtrude(armPts, 0.028, 0.004, 1, 4);
-  const braceFoot = new THREE.CylinderGeometry(0.020, 0.024, 0.018, 20, 1, true);
-  braceFoot.translate(0, -0.106, 0);
+  // Canonical length = 0.110 m from pivot y=0 down to foot pad bottom y=-0.110 m (scaled per store!)
+  const armPts = [[-0.013, -0.100], [0.013, -0.100], [0.015, 0.008], [-0.015, 0.008]];
+  const braceArm = makeBeveledExtrude(armPts, 0.026, 0.004, 1, 4);
+  const footPts = [[-0.024, -0.020], [0.024, -0.020], [0.024, 0.020], [-0.024, 0.020]];
+  const braceFoot = makeBeveledExtrude(footPts, 0.014, 0.003, 1, 4);
+  braceFoot.rotateX(Math.PI * 0.5);
+  braceFoot.translate(0, -0.103, 0);
   const swayBraceGeo = safeMergeGeometries([braceArm, braceFoot]);
   braceArm.dispose();
   braceFoot.dispose();
@@ -206,7 +225,7 @@ export function buildPylons(ctx) {
     const tr = swayBraceTransforms[i];
     dummy.position.set(tr.pos[0], tr.pos[1], tr.pos[2]);
     dummy.rotation.set(tr.rot[0], tr.rot[1], tr.rot[2]);
-    dummy.scale.set(1, 1, 1);
+    dummy.scale.set(1, tr.scaleY, 1);
     dummy.updateMatrix();
     swayInst.setMatrixAt(i, dummy.matrix);
   }

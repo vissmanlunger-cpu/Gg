@@ -10,7 +10,7 @@
 //     and twin generator cooling scoops at base of vertical tail fin
 //   - Convergent exhaust nozzles pitched DOWN 2.5 deg with 32 mm annular cooling ejector
 //     gap, 40 overlapping nozzle petals (20/side InstancedMesh) & R-195 central tailcones
-// QA_BUDGET: tris=19400 meshes=11
+// QA_BUDGET: tris=19848 meshes=11
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -133,56 +133,61 @@ export function buildEngines(ctx) {
   addSymmetric(collarR, 'titanium');
 
   // ---------------------------------------------------------------------------
-  // 2. BOUNDARY-LAYER DIVERTER & SPLITTER PLATE (EXACT 60 mm STANDOFF FROM HULL!)
+  // 2. BOUNDARY-LAYER DIVERTER & SPLITTER PLATE (EXACT 60 mm STANDOFF, TRIMMED TO INTAKE HEIGHT!)
   //    Fuselage flank at z=2.02 is x=0.878 m; splitter stands at x=0.938 m (+0.060 m gap!)
   // ---------------------------------------------------------------------------
   const splitterX = 0.878 + ENGINES.splitterGapM; // 0.938 m exact!
   const splitterPts = [
-    [-0.14, -0.37],
-    [ 0.58, -0.33],
-    [ 0.58,  0.35],
-    [-0.22,  0.39], // 7 deg forward cant matching intake lip!
-    [-0.26,  0.02]
+    [-0.10, -0.25],
+    [ 0.54, -0.23],
+    [ 0.54,  0.24],
+    [-0.16,  0.27], // 7 deg forward cant strictly within intake vertical profile!
+    [-0.20,  0.02]
   ];
-  const splitterR = makeBeveledExtrude(splitterPts, 0.018, 0.004, 1, 6);
-  // Rotate +90 deg Y so +X maps to -Z (aft) and extrusion thickness lies along X
+  const splitterR = makeBeveledExtrude(splitterPts, 0.016, 0.004, 1, 6);
   splitterR.rotateY(Math.PI * 0.5);
   splitterR.translate(splitterX, cyBase, zIn - 0.06);
   addSymmetric(splitterR, 'accentPanel');
 
-  // Recessed dark diverter wedge connecting fuselage flank (x=0.855) to splitter (x=0.938)
+  // Recessed dark diverter wedge strictly bounded inside splitter height (0.40 m <= 0.52 m intake span!)
   const wedgePts = [
-    [0.00,  0.00], // apex recessed 14 cm behind splitter leading edge
-    [0.42, -0.055],
-    [0.42,  0.055]
+    [0.00,  0.00],
+    [0.40, -0.052],
+    [0.40,  0.052]
   ];
-  const wedgeR = makeBeveledExtrude(wedgePts, 0.62, 0.006, 1, 6);
-  // Extrude is in XY, height along Z -> rotate +90 deg X so extrusion spans vertical Y, then +90 deg Y so apex points +Z
+  const wedgeR = makeBeveledExtrude(wedgePts, 0.40, 0.005, 1, 6);
   wedgeR.rotateX(Math.PI * 0.5);
   wedgeR.rotateY(Math.PI * 0.5);
   wedgeR.translate(0.896, cyBase, zIn - 0.14);
   addSymmetric(wedgeR, 'darkMetal');
 
   // ---------------------------------------------------------------------------
-  // 3. AUXILIARY SCOOPS: UPPER ENGINE COOLING, STARBOARD VVR (СКВ), GENERATOR SCOOPS
+  // 3. AUXILIARY SCOOPS: RECESSED DARK INLET CHANNELS & >=110 mm CLEAR OF ASO-2V!
   // ---------------------------------------------------------------------------
   function buildAerodynamicScoop(cx, cy, cz, rx, ry, length, sideTiltZ = 0) {
-    const scoopKey = [
-      { z: cz + 0.02,           cx, cy,            rx: rx * 0.88, ryTop: ry * 0.88, ryBot: ry * 0.15, sTop: 2.2, sBot: 2.6 },
-      { z: cz - length * 0.22,  cx, cy: cy + 0.01, rx: rx,        ryTop: ry,        ryBot: ry * 0.15, sTop: 2.3, sBot: 2.6 },
-      { z: cz - length * 0.65,  cx, cy: cy - 0.01, rx: rx * 0.78, ryTop: ry * 0.72, ryBot: ry * 0.12, sTop: 2.2, sBot: 2.4 },
-      { z: cz - length,         cx, cy: cy - 0.03, rx: rx * 0.18, ryTop: ry * 0.16, ryBot: ry * 0.06, sTop: 2.0, sBot: 2.0 }
+    // Continuous manifold scoop: deep inner wall -> rounded front inlet lip -> outer teardrop fairing!
+    const innerLip = [
+      { z: cz - 0.14, cx, cy: cy + 0.005, rx: rx * 0.68, ryTop: ry * 0.68, ryBot: ry * 0.08, sTop: 2.1, sBot: 2.4 },
+      { z: cz + 0.01, cx, cy: cy + 0.004, rx: rx * 0.72, ryTop: ry * 0.72, ryBot: ry * 0.10, sTop: 2.2, sBot: 2.4 },
+      { z: cz + 0.025, cx, cy: cy + 0.002, rx: rx * 0.80, ryTop: ry * 0.80, ryBot: ry * 0.12, sTop: 2.2, sBot: 2.5 }
     ];
+    const outerKey = [
+      { z: cz + 0.02,           cx, cy,            rx: rx * 0.88, ryTop: ry * 0.88, ryBot: ry * 0.15, sTop: 2.2, sBot: 2.6 },
+      { z: cz - length * 0.24,  cx, cy: cy + 0.01, rx: rx,        ryTop: ry,        ryBot: ry * 0.15, sTop: 2.3, sBot: 2.6 },
+      { z: cz - length * 0.68,  cx, cy: cy - 0.01, rx: rx * 0.76, ryTop: ry * 0.70, ryBot: ry * 0.12, sTop: 2.2, sBot: 2.4 },
+      { z: cz - length,         cx, cy: cy - 0.03, rx: rx * 0.16, ryTop: ry * 0.14, ryBot: ry * 0.05, sTop: 2.0, sBot: 2.0 }
+    ];
+    const allScoopSt = [...innerLip, ...resampleStationsCatmullRom(outerKey, 7)];
     const outer = loftRingsArcLengthUV(
-      resampleStationsCatmullRom(scoopKey, 8).map((st) => makeSuperellipseRing(st, 16)),
+      allScoopSt.map((st) => makeSuperellipseRing(st, 16)),
       { closeFront: false, closeBack: true, uvScaleU: 0.6, uvScaleV: 0.6 }
     );
-    const throat = new THREE.CylinderGeometry(rx * 0.72, rx * 0.65, 0.08, 20);
+    // Deep recessed dark backing bulkhead set 11 cm inside scoop throat (true shadowed dark inlet!)
+    const throat = new THREE.CylinderGeometry(rx * 0.70, rx * 0.66, 0.10, 20);
     throat.rotateX(Math.PI * 0.5);
-    throat.scale(1.0, (ry * 0.72) / (rx * 0.72), 1.0);
-    throat.translate(cx, cy + ry * 0.36, cz - 0.015);
+    throat.scale(1.0, (ry * 0.70) / (rx * 0.70), 1.0);
+    throat.translate(cx, cy + ry * 0.34, cz - 0.11);
     if (sideTiltZ !== 0) {
-      // Pivot tilt around scoop base
       const toOrigin = new THREE.Matrix4().makeTranslation(-cx, -cy, -cz);
       const rot = new THREE.Matrix4().makeRotationZ(sideTiltZ);
       const back = new THREE.Matrix4().makeTranslation(cx, cy, cz);
@@ -193,22 +198,22 @@ export function buildEngines(ctx) {
     return { outer, throat };
   }
 
-  // 3a. Forward & aft upper engine-bay cooling scoops on both nacelles
-  const scoopFwd = buildAerodynamicScoop(1.36, 0.36, -0.78, 0.095, 0.082, 0.66, -0.36);
+  // 3a. Forward & aft upper engine-bay cooling scoops (aft scoop at z=-1.68 -> 110 mm clear ahead of nacelle ASO-2V!)
+  const scoopFwd = buildAerodynamicScoop(1.36, 0.35, -0.68, 0.092, 0.080, 0.62, -0.36);
   addSymmetric(scoopFwd.outer, 'airframe');
   addSymmetric(scoopFwd.throat, 'darkMetal');
 
-  const scoopAft = buildAerodynamicScoop(1.30, 0.31, -2.28, 0.082, 0.072, 0.58, -0.32);
+  const scoopAft = buildAerodynamicScoop(1.33, 0.33, -1.68, 0.082, 0.072, 0.54, -0.34);
   addSymmetric(scoopAft.outer, 'airframe');
   addSymmetric(scoopAft.throat, 'darkMetal');
 
   // 3b. STARBOARD-ONLY (+X) VVR / СКВ environmental control heat-exchanger scoop on right intake flank!
-  const vvrScoop = buildAerodynamicScoop(1.62, 0.14, 1.38, 0.085, 0.075, 0.84, -1.12);
+  const vvrScoop = buildAerodynamicScoop(1.61, 0.14, 1.38, 0.084, 0.074, 0.80, -1.12);
   buckets.accentPanel.push(vvrScoop.outer);
   buckets.darkMetal.push(vvrScoop.throat);
 
-  // 3c. Twin generator cooling air scoops flanking the base of the vertical tail fin!
-  const genScoop = buildAerodynamicScoop(0.52, 0.54, -2.98, 0.098, 0.092, 0.92, -0.26);
+  // 3c. Twin generator cooling air scoops flanking vertical fin base (z=-3.74 -> 140 mm clear aft of tailboom ASO-2V!)
+  const genScoop = buildAerodynamicScoop(0.46, 0.46, -3.74, 0.090, 0.084, 0.82, -0.34);
   addSymmetric(genScoop.outer, 'airframe');
   addSymmetric(genScoop.throat, 'darkMetal');
 

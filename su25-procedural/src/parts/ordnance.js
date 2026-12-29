@@ -8,7 +8,7 @@
 //   - 2x FAB-250 M-62 bombs (1.924 m x Ø0.300 m, nose ballistic ring, fuze spinner, 0.370 m box tail)
 //   - 2x R-60M AAMs (2.138 m x Ø0.120 m, IR seeker dome, 4 destabilizers, 4 canards,
 //     4 delta fins spanning 0.390 m exact with tip rollerons)
-// QA_BUDGET: tris=18260 meshes=9
+// QA_BUDGET: tris=21780 meshes=9
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -366,15 +366,26 @@ export function buildOrdnance(ctx) {
   }
 
   // ---------------------------------------------------------------------------
-  // 6. INSTANCED B-8M1 LAUNCH TUBES (40) & S-8 ROCKET WARHEAD TIPS (40)
+  // 6. INSTANCED B-8M1 LAUNCH TUBES (40 thick-walled 4mm) & CLOSED S-8 WARHEAD TIPS (40)
   // ---------------------------------------------------------------------------
-  const tubeGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.46, 20, 1, true);
-  tubeGeo.rotateX(Math.PI * 0.5);
+  // Watertight thick-walled tube: outer barrel + beveled 4 mm front rim + inner dark wall (zero crescent see-through!)
+  const tubeGeo = buildAxialLathe([
+    [0.038, -0.230],
+    [0.038,  0.226],
+    [0.036,  0.230],
+    [0.034,  0.226],
+    [0.034, -0.230]
+  ], 12);
   const tubesInst = new THREE.InstancedMesh(tubeGeo, mats.darkMetal, b8TubeTransforms.length);
   tubesInst.name = 'ordnance_b8m1_tubes_instanced';
 
-  const s8TipGeo = new THREE.CylinderGeometry(0.004, 0.033, 0.14, 20, 1, true);
-  s8TipGeo.rotateX(Math.PI * 0.5);
+  // Closed ogive S-8 rocket warhead with solid blunt fuze cap (zero open hole at tip!)
+  const s8TipGeo = buildAxialLathe([
+    [0.033, -0.070],
+    [0.022,  0.006],
+    [0.008,  0.064],
+    [0.000,  0.070]
+  ], 12);
   const tipsInst = new THREE.InstancedMesh(s8TipGeo, mats.ordnanceAlum, s8TipTransforms.length);
   tipsInst.name = 'ordnance_s8_tips_instanced';
 

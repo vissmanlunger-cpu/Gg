@@ -142,7 +142,22 @@ export function buildDetails(ctx) {
 
   // ---------------------------------------------------------------------------
   // 3. 8x ASO-2V CHAFF/FLARE CASSETTES (8 x 32 = 256 INSTANCED CELLS!)
+  //    Seated on EXACT tailboom & rear-nacelle surface points + outward surface normal roll,
+  //    with deep base skirt embedded 18 mm into curved airframe so ZERO corners float!
   // ---------------------------------------------------------------------------
+  const asoSurfaceMounts = [
+    // 4 dorsal tailboom cassettes (exact normal roll +/-32.4..33.0 deg!)
+    { pos: [-0.401, 0.685, -2.75], rot: [0.04, 0.0,  0.566] },
+    { pos: [ 0.401, 0.685, -2.75], rot: [0.04, 0.0, -0.566] },
+    { pos: [-0.367, 0.650, -3.38], rot: [0.04, 0.0,  0.577] },
+    { pos: [ 0.367, 0.650, -3.38], rot: [0.04, 0.0, -0.577] },
+    // 4 rear engine nacelle shoulder cassettes (exact normal roll +/-11.5..12.1 deg!)
+    { pos: [-1.286, 0.350, -2.55], rot: [0.05, 0.0,  0.201] },
+    { pos: [ 1.286, 0.350, -2.55], rot: [0.05, 0.0, -0.201] },
+    { pos: [-1.268, 0.306, -3.22], rot: [0.06, 0.0,  0.211] },
+    { pos: [ 1.268, 0.306, -3.22], rot: [0.06, 0.0, -0.211] }
+  ];
+
   const asoCellMatrices = [];
   const bankDummy = new THREE.Object3D();
   const cellLocal = new THREE.Vector3();
@@ -151,33 +166,36 @@ export function buildDetails(ctx) {
   const cellQuat = new THREE.Quaternion();
   const cellScale = new THREE.Vector3(1, 1, 1);
 
-  for (const bank of DETAIL_SOCKETS.aso2vBanks) {
+  for (const bank of asoSurfaceMounts) {
     const [bx, by, bz] = bank.pos;
     const [rx, ry, rz] = bank.rot;
 
-    // Streamlined beveled cassette fairing body + dark recessed 4x8 cartridge tray
-    const housing = makeBeveledPanel(0.22, 0.044, 0.44, 0.008, 1);
-    place(housing, 'accentPanel', [bx, by, bz], [rx, ry, rz]);
-    housing.dispose();
-
-    const trayPts = [[-0.092, -0.185], [0.092, -0.185], [0.092, 0.185], [-0.092, 0.185]];
-    const tray = makeBeveledExtrude(trayPts, 0.016, 0.003, 1, 4);
-    tray.rotateX(Math.PI * 0.5);
-    place(tray, 'darkMetal', [bx, by + 0.018, bz], [rx, ry, rz]);
-    tray.dispose();
-
-    // Compute world transforms for all 4 x 8 = 32 individual PPI-26 flare cells in this cassette!
     bankDummy.position.set(bx, by, bz);
     bankDummy.rotation.set(rx, ry, rz, 'XYZ');
     bankDummy.updateMatrix();
     bankMat.copy(bankDummy.matrix);
     cellQuat.setFromEuler(bankDummy.rotation);
 
+    // Deep-skirted cassette fairing (height 0.072 m shifted -0.012 m down along local normal -> penetrates 24 mm into curved skin!)
+    const housing = makeBeveledPanel(0.215, 0.072, 0.44, 0.008, 1);
+    housing.translate(0, -0.012, 0);
+    housing.applyMatrix4(bankMat);
+    buckets.accentPanel.push(housing);
+
+    // Dark recessed 4x8 cartridge tray seated flush on top face of cassette housing (local y = +0.022)
+    const trayPts = [[-0.092, -0.185], [0.092, -0.185], [0.092, 0.185], [-0.092, 0.185]];
+    const tray = makeBeveledExtrude(trayPts, 0.014, 0.003, 1, 4);
+    tray.rotateX(Math.PI * 0.5);
+    tray.translate(0, 0.023, 0);
+    tray.applyMatrix4(bankMat);
+    buckets.darkMetal.push(tray);
+
+    // Compute world transforms for all 4 x 8 = 32 individual PPI-26 flare cells in this cassette!
     for (let col = 0; col < 4; col++) {
       for (let row = 0; row < 8; row++) {
         const lx = -0.066 + col * 0.044;
         const lz = -0.154 + row * 0.044;
-        cellLocal.set(lx, 0.027, lz).applyMatrix4(bankMat);
+        cellLocal.set(lx, 0.032, lz).applyMatrix4(bankMat);
         cellMat.compose(cellLocal, cellQuat, cellScale);
         asoCellMatrices.push(cellMat.clone());
       }
@@ -231,41 +249,50 @@ export function buildDetails(ctx) {
 
   // ---------------------------------------------------------------------------
   // 5. 6x COMMUNICATIONS / NAVIGATION BLADE & TRIPLE VENTRAL IFF ANTENNAS
+  //    All blade/rod roots embedded 12-18 mm INTO airframe skin — ZERO wide floating plates!
   // ---------------------------------------------------------------------------
   for (const ant of DETAIL_SOCKETS.antennas) {
-    const [ax, ay, az] = ant.pos;
+    const [ax, rawY, az] = ant.pos;
     if (ant.name.startsWith('IFF_ventral')) {
-      // Iconic triple "Parol / SRO-2" ventral rod antennas beneath armored nose
-      const rod = new THREE.CylinderGeometry(0.005, 0.008, ant.h, 20);
-      place(rod, 'titanium', [ax, ay - ant.h * 0.48, az], [0.22, 0, 0]);
+      // Iconic triple "Parol / SRO-2" ventral rod antennas embedded 12 mm into flat belly (-0.812 m)
+      const hullY = -0.800;
+      const rod = new THREE.CylinderGeometry(0.005, 0.008, ant.h + 0.02, 20);
+      place(rod, 'titanium', [ax, hullY - ant.h * 0.45, az], [0.22, 0, 0]);
       rod.dispose();
 
-      const foot = new THREE.CylinderGeometry(0.018, 0.022, 0.016, 20);
-      place(foot, 'darkMetal', [ax, ay - 0.006, az]);
+      const foot = new THREE.CylinderGeometry(0.016, 0.019, 0.024, 20);
+      place(foot, 'darkMetal', [ax, hullY - 0.008, az]);
       foot.dispose();
     } else {
-      const isVentral = ay < 0;
+      const isVentral = rawY < 0;
       const dirY = isVentral ? -1 : 1;
+      // Embed blade root 15-20 mm deep into spine/nose/belly skin so zero gap or floating flange exists!
+      let embedY = rawY;
+      if (ant.name === 'RSBN_dorsal') embedY = 1.018;       // dorsal spine top at z=0.42 is 1.038 -> embedded 20 mm!
+      else if (ant.name === 'SO-69_nose') embedY = 0.185;   // nose upper crown at z=5.68 is 0.200 -> embedded 15 mm!
+      else if (ant.name === 'UHF_ventral') embedY = -0.798; // flat belly at z=3.22 is -0.815 -> embedded 17 mm!
+
       const bladePts = [
-        [-ant.len * 0.55, 0.0],
-        [ ant.len * 0.45, 0.0],
-        [ ant.len * 0.62, dirY * ant.h],
-        [ ant.len * 0.05, dirY * ant.h]
+        [-ant.len * 0.55, -dirY * 0.025],
+        [ ant.len * 0.45, -dirY * 0.025],
+        [ ant.len * 0.62,  dirY * ant.h],
+        [ ant.len * 0.05,  dirY * ant.h]
       ];
       const blade = makeBeveledExtrude(bladePts, 0.022, 0.005, 1, 4);
       blade.rotateY(Math.PI * 0.5);
-      place(blade, ant.name === 'RSBN_dorsal' ? 'dielectricGreen' : 'accentPanel', [ax, ay, az]);
+      place(blade, ant.name === 'RSBN_dorsal' ? 'dielectricGreen' : 'accentPanel', [ax, embedY, az]);
       blade.dispose();
 
-      const mbPts = [[-0.028, -0.010], [0.028, -0.010], [0.028, 0.010], [-0.028, 0.010]];
-      const mountBase = makeBeveledExtrude(mbPts, ant.len * 1.05, 0.004, 1, 4);
-      place(mountBase, 'accentPanel', [ax, ay + dirY * 0.006, az]);
+      // Slim narrow root collar matching dorsal spine / nose curvature (width 0.032 m, deeply seated!)
+      const mbPts = [[-0.016, -0.018], [0.016, -0.018], [0.016, 0.018], [-0.016, 0.018]];
+      const mountBase = makeBeveledExtrude(mbPts, ant.len * 0.96, 0.004, 1, 4);
+      place(mountBase, 'accentPanel', [ax, embedY + dirY * 0.004, az]);
       mountBase.dispose();
     }
   }
 
   // ---------------------------------------------------------------------------
-  // 6. GEAR-BAY EXTERIOR HINGE STRAPS & ANTI-COLLISION STROBE BEACONS
+  // 6. GEAR-BAY EXTERIOR HINGE STRAPS & ANTI-COLLISION STROBE BEACONS (embedded 10mm!)
   // ---------------------------------------------------------------------------
   const ng = FUSELAGE_FEATURES.noseGearBay;
   const mg = FUSELAGE_FEATURES.mainGearBays;
@@ -275,7 +302,7 @@ export function buildDetails(ctx) {
   // Asymmetric nose gear bay door hinges + mudguard lip
   for (const dz of [-0.46, 0.0, 0.46]) {
     for (const s of [-1, 1]) {
-      place(hingeStrap, 'accentPanel', [ng.pos[0] + s * (ng.width * 0.52), ng.pos[1] - 0.014, ng.pos[2] + dz]);
+      place(hingeStrap, 'accentPanel', [ng.pos[0] + s * (ng.width * 0.52), ng.pos[1] - 0.010, ng.pos[2] + dz]);
     }
   }
   // Main gear bay door exterior hinge straps bolted dead-flush onto fuselage lower chine rim
@@ -286,10 +313,10 @@ export function buildDetails(ctx) {
   }
   hingeStrap.dispose();
 
-  // Dorsal & ventral red anti-collision strobe beacons (real Su-25 positions!)
+  // Dorsal & ventral red anti-collision strobe beacons seated 10 mm into dorsal spine & lower hull skin!
   const beaconCoords = [
-    [0.0,  1.055, 1.48,  1],
-    [0.0, -0.835, 0.85, -1]
+    [0.0,  1.028, 1.48,  1], // dorsal spine top at z=1.48 is +1.036 -> base embedded 10 mm!
+    [0.0, -0.768, 0.85, -1]  // hull belly at z=0.85 is -0.776 -> base embedded 10 mm!
   ];
   for (const [bx, by, bz, dirY] of beaconCoords) {
     const bBase = new THREE.CylinderGeometry(0.036, 0.048, 0.024, 20);
