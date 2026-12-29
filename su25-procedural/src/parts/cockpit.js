@@ -8,11 +8,12 @@
 //   - Glare shield, textured Russian instrument panel + 8 3D gauge bezels
 //   - ASP-17BTs-8 optical sight / HUD + gun-camera housing + control stick (РУС) + throttles
 //   - Detailed pilot figure in ZSh-7 flight helmet, visor, KM-34 oxygen mask & corrugated hose
-// QA_BUDGET: tris=16342 meshes=11
+// QA_BUDGET: tris=16720 meshes=12
 // =============================================================================
 import * as THREE from 'three';
 import {
   resampleStationsCatmullRom,
+  loftRingsArcLengthUV,
   solidifyShell,
   makeBeveledExtrude,
   makeBeveledPanel,
@@ -64,6 +65,34 @@ function buildOpenCanopyShell(stations, arcSegs = 22) {
   return geo;
 }
 
+// Smooth variable-radius organic flight-suit sleeve loft along a CatmullRomCurve3
+function buildTaperedSleeve(curve, radii, steps = 10, radialSegs = 14) {
+  const frames = curve.computeFrenetFrames(steps, false);
+  const rings = [];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const pt = curve.getPointAt(u);
+    const rIdx = u * (radii.length - 1);
+    const i0 = Math.floor(rIdx);
+    const i1 = Math.min(radii.length - 1, i0 + 1);
+    const r = radii[i0] + (radii[i1] - radii[i0]) * (rIdx - i0);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    const ring = [];
+    for (let c = 0; c < radialSegs; c++) {
+      const th = (c / radialSegs) * Math.PI * 2;
+      const ct = Math.cos(th), st = Math.sin(th);
+      ring.push([
+        pt.x + (N.x * ct + B.x * st) * r,
+        pt.y + (N.y * ct + B.y * st) * r,
+        pt.z + (N.z * ct + B.z * st) * r
+      ]);
+    }
+    rings.push(ring);
+  }
+  return loftRingsArcLengthUV(rings, { closeFront: true, closeBack: true, flipWinding: false });
+}
+
 export function buildCockpit(ctx) {
   const { datums, mats } = ctx;
   const { COCKPIT, SOCKETS } = datums;
@@ -79,7 +108,8 @@ export function buildCockpit(ctx) {
     cockpitPanel: [],
     hudGlass: [],
     canopyGlass: [],
-    ordnanceOlive: []
+    ordnanceOlive: [],
+    ordnanceWhite: []
   };
   const lidBuckets = {
     canopyGlass: [],
@@ -270,44 +300,116 @@ export function buildCockpit(ctx) {
   addToBucket(tubBuckets, 'titanium', pullRing, [sPos[0], sPos[1] - 0.06, sPos[2] + 0.38], [0.65, 0, 0]);
 
   // ---------------------------------------------------------------------------
-  // 6. DETAILED PILOT FIGURE (ZSh-7 Helmet, Visor, KM-34 Mask, Corrugated Hose)
+  // 6. ANATOMICAL PILOT FIGURE (Sculpted Flight Suit, Tapered Sleeves, Glossy ZSh-7
+  //    Helmet with Ear-Cups & Dark Lowered Tinted Visor, KM-34 Mask & Hose)
   // ---------------------------------------------------------------------------
   const pX = sPos[0], pY = sPos[1], pZ = sPos[2];
-  addToBucket(tubBuckets, 'ordnanceOlive', makeBeveledPanel(0.38, 0.40, 0.24, 0.065, 1), [pX, pY + 0.16, pZ + 0.08], [-0.16, 0, 0]);
-  for (const side of [-1, 1]) {
-    const shoulder = new THREE.SphereGeometry(0.098, 16, 12);
-    addToBucket(tubBuckets, 'ordnanceOlive', shoulder, [pX + side * 0.21, pY + 0.28, pZ + 0.08]);
-    const armCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(pX + side * 0.21, pY + 0.26, pZ + 0.08),
-      new THREE.Vector3(pX + side * 0.26, pY + 0.08, pZ + 0.28),
-      side < 0
-        ? new THREE.Vector3(-0.38, 0.50, 3.68)
-        : new THREE.Vector3(0.02, 0.52, 3.68)
-    ]);
-    const armTube = new THREE.TubeGeometry(armCurve, 14, 0.056, 14, false);
-    addToBucket(tubBuckets, 'ordnanceOlive', armTube);
-  }
-  const helmet = new THREE.SphereGeometry(0.158, 22, 16);
-  addToBucket(tubBuckets, 'ordnanceOlive', helmet, [pX, pY + 0.49, pZ + 0.12], null, [0.94, 1.04, 1.06]);
 
-  const visorOpen = new THREE.SphereGeometry(0.164, 16, 12, 0, Math.PI, 0.34, 0.88);
-  const visorSolid = solidifyShell(visorOpen, 0.008);
-  addToBucket(tubBuckets, 'darkMetal', visorSolid, [pX, pY + 0.49, pZ + 0.13]);
+  // 6a. Smooth multi-station anatomical torso & sloping shoulder yoke (zero boxy edges!)
+  const torsoKey = [
+    { y: pY - 0.08, cz: pZ + 0.13, rx: 0.175, rzF: 0.135, rzB: 0.115, s: 2.2 }, // seated waist/pelvis
+    { y: pY + 0.04, cz: pZ + 0.11, rx: 0.195, rzF: 0.145, rzB: 0.120, s: 2.3 }, // lower ribcage / vest
+    { y: pY + 0.18, cz: pZ + 0.09, rx: 0.228, rzF: 0.148, rzB: 0.122, s: 2.3 }, // broad chest / life preserver
+    { y: pY + 0.27, cz: pZ + 0.08, rx: 0.246, rzF: 0.128, rzB: 0.112, s: 2.2 }, // sculpted deltoid shoulder line
+    { y: pY + 0.34, cz: pZ + 0.09, rx: 0.155, rzF: 0.100, rzB: 0.096, s: 2.0 }, // smooth sloping trapezius
+    { y: pY + 0.39, cz: pZ + 0.11, rx: 0.082, rzF: 0.082, rzB: 0.082, s: 2.0 }  // flight-suit neck collar
+  ];
+  const torsoDense = resampleStationsCatmullRom(torsoKey, 12);
+  const torsoRings = torsoDense.map((st) => {
+    const ring = [];
+    const exp = 2.0 / st.s;
+    for (let c = 0; c < 20; c++) {
+      const th = (c / 20) * Math.PI * 2;
+      const sn = Math.sin(th), cs = Math.cos(th);
+      const lx = Math.sign(sn) * Math.pow(Math.abs(sn), exp) * st.rx;
+      const rz = cs >= 0 ? st.rzF : st.rzB;
+      const lz = Math.sign(cs) * Math.pow(Math.abs(cs), exp) * rz;
+      ring.push([pX + lx, st.y, st.cz + lz]);
+    }
+    return ring;
+  });
+  const torsoGeo = loftRingsArcLengthUV(torsoRings, { closeFront: true, closeBack: true, flipWinding: false });
+  tubBuckets.ordnanceOlive.push(torsoGeo);
+
+  // Parachute restraint harness straps curving cleanly over pilot chest
+  for (const side of [-1, 1]) {
+    const strapCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(pX + side * 0.11, pY + 0.33, pZ + 0.04),
+      new THREE.Vector3(pX + side * 0.11, pY + 0.24, pZ + 0.22),
+      new THREE.Vector3(pX + side * 0.07, pY + 0.06, pZ + 0.25)
+    ]);
+    addToBucket(tubBuckets, 'accentPanel', new THREE.TubeGeometry(strapCurve, 10, 0.018, 8, false));
+  }
+
+  // 6b. Tapered organic flight-suit sleeves (shoulder -> biceps -> elbow -> forearm -> wrist + gloved hand!)
+  for (const side of [-1, 1]) {
+    const armCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(pX + side * 0.215, pY + 0.255, pZ + 0.085),
+      new THREE.Vector3(pX + side * 0.245, pY + 0.145, pZ + 0.210),
+      new THREE.Vector3(pX + side * 0.235, pY + 0.085, pZ + 0.355),
+      side < 0
+        ? new THREE.Vector3(-0.375, 0.505, 3.675)
+        : new THREE.Vector3(0.018, 0.525, 3.685)
+    ]);
+    const sleeveGeo = buildTaperedSleeve(armCurve, [0.074, 0.062, 0.054, 0.044, 0.036], 10, 14);
+    tubBuckets.ordnanceOlive.push(sleeveGeo);
+
+    // Gloved pilot hand gripping stick (right) & twin throttles (left)
+    const handGeo = new THREE.SphereGeometry(0.040, 12, 10);
+    handGeo.scale(0.92, 0.86, 1.22);
+    addToBucket(
+      tubBuckets,
+      'darkMetal',
+      handGeo,
+      side < 0 ? [-0.38, 0.51, 3.70] : [0.005, 0.53, 3.70]
+    );
+  }
+
+  // 6c. Authentic Russian ZSh-7 glossy white flight helmet with side ear-cups & brow visor housing!
+  const helmY = pY + 0.495;
+  const helmZ = pZ + 0.125;
+  const helmetShell = new THREE.SphereGeometry(0.154, 24, 16);
+  addToBucket(tubBuckets, 'ordnanceWhite', helmetShell, [pX, helmY, helmZ], [-0.06, 0, 0], [0.92, 1.03, 1.08]);
+
+  // Sculpted ZSh-7 side acoustic ear-cup fairings & upper visor cover brow ridge
+  for (const side of [-1, 1]) {
+    const earCup = new THREE.SphereGeometry(0.058, 14, 10);
+    addToBucket(tubBuckets, 'ordnanceWhite', earCup, [pX + side * 0.122, helmY - 0.015, helmZ - 0.005], null, [0.58, 1.12, 1.15]);
+  }
+  const browHousing = new THREE.SphereGeometry(0.160, 18, 10, 0, Math.PI, 0.22, 0.54);
+  const browSolid = solidifyShell(browHousing, 0.010);
+  addToBucket(tubBuckets, 'ordnanceWhite', browSolid, [pX, helmY + 0.012, helmZ + 0.006], [-0.14, 0, 0]);
+  browHousing.dispose();
+
+  // Inner dark pilot balaclava/face recess behind lowered smoked visor
+  const faceInner = new THREE.SphereGeometry(0.132, 16, 12);
+  addToBucket(tubBuckets, 'darkMetal', faceInner, [pX, helmY - 0.015, helmZ + 0.025], null, [0.88, 0.96, 0.92]);
+
+  // Sleek dark lowered smoked ZSh-7 visor (solidified curved visor tilted down cleanly over eyes!)
+  const visorOpen = new THREE.SphereGeometry(0.163, 18, 12, 0, Math.PI, 0.54, 0.66);
+  const visorSolid = solidifyShell(visorOpen, 0.007);
+  addToBucket(tubBuckets, 'canopyGlass', visorSolid, [pX, helmY - 0.006, helmZ + 0.014], [0.06, 0, 0]);
   visorOpen.dispose();
 
-  const oxyMask = new THREE.ConeGeometry(0.064, 0.11, 20);
-  oxyMask.rotateX(Math.PI * 0.5 + 0.25);
-  addToBucket(tubBuckets, 'darkMetal', oxyMask, [pX, pY + 0.42, pZ + 0.26]);
+  // Contoured KM-34 oxygen mask + twin titanium cheek bayonet clips + corrugated hose
+  const oxyMask = new THREE.CylinderGeometry(0.036, 0.064, 0.115, 20);
+  oxyMask.rotateX(Math.PI * 0.5 + 0.26);
+  addToBucket(tubBuckets, 'darkMetal', oxyMask, [pX, helmY - 0.072, helmZ + 0.138]);
+
+  for (const side of [-1, 1]) {
+    const clip = makeBeveledExtrude([[-0.012, -0.010], [0.012, -0.010], [0.012, 0.010], [-0.012, 0.010]], 0.048, 0.002, 1, 4);
+    addToBucket(tubBuckets, 'titanium', clip, [pX + side * 0.088, helmY - 0.064, helmZ + 0.095], [0, side * 0.55, 0]);
+  }
 
   const hoseCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(pX, pY + 0.38, pZ + 0.29),
-    new THREE.Vector3(pX + 0.08, pY + 0.24, pZ + 0.28),
-    new THREE.Vector3(pX + 0.14, pY + 0.16, pZ + 0.18)
+    new THREE.Vector3(pX, helmY - 0.105, helmZ + 0.185),
+    new THREE.Vector3(pX + 0.065, pY + 0.25, pZ + 0.285),
+    new THREE.Vector3(pX + 0.115, pY + 0.14, pZ + 0.235)
   ]);
-  addToBucket(tubBuckets, 'darkMetal', new THREE.TubeGeometry(hoseCurve, 16, 0.016, 12, false));
+  addToBucket(tubBuckets, 'darkMetal', new THREE.TubeGeometry(hoseCurve, 14, 0.015, 10, false));
 
   // ---------------------------------------------------------------------------
-  // 7. MERGE BUCKETS BY MATERIAL (7 tub meshes + 4 lid meshes = 11 draw calls total!)
+  // 7. MERGE BUCKETS BY MATERIAL (8 tub meshes + 4 lid meshes = 12 draw calls total!)
   // ---------------------------------------------------------------------------
   const edgeLines = [];
   function finalizeBuckets(bucketMap, parent, prefix, specList) {
@@ -338,7 +440,8 @@ export function buildCockpit(ctx) {
     ['cockpitPanel', mats.cockpitPanel, false, null],
     ['hudGlass', mats.hudGlass, false, null],
     ['canopyGlass', mats.canopyGlass, 32, 36],
-    ['ordnanceOlive', mats.ordnanceOlive, false, null]
+    ['ordnanceOlive', mats.ordnanceOlive, false, null],
+    ['ordnanceWhite', mats.ordnanceWhite, false, null]
   ]);
 
   finalizeBuckets(lidBuckets, canopyPivot, 'cockpit_lid', [

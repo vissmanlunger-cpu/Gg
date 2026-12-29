@@ -10,7 +10,7 @@
 //     and twin generator cooling scoops at base of vertical tail fin
 //   - Convergent exhaust nozzles pitched DOWN 2.5 deg with 32 mm annular cooling ejector
 //     gap, 40 overlapping nozzle petals (20/side InstancedMesh) & R-195 central tailcones
-// QA_BUDGET: tris=19400 meshes=10
+// QA_BUDGET: tris=19400 meshes=11
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -37,6 +37,7 @@ export function buildEngines(ctx) {
     airframeBelly: [],
     accentPanel: [],
     titanium: [],
+    ordnanceAlum: [],
     burntExhaust: [],
     darkMetal: [],
     exhaustGlow: []
@@ -112,17 +113,17 @@ export function buildEngines(ctx) {
   });
   addSymmetric(nacelleR, 'airframe');
 
-  // Dark internal compressor backing bulkhead closing rear of intake duct at z = +0.72
-  const ductBackR = new THREE.CylinderGeometry(0.325, 0.325, 0.04, 24);
+  // Opaque oversized dark backing bulkhead directly behind compressor face (seals 100% of duct perimeter — zero sky leak!)
+  const ductBackR = new THREE.CylinderGeometry(0.405, 0.405, 0.22, 24);
   ductBackR.rotateX(Math.PI * 0.5);
-  ductBackR.translate(1.230, cyBase, 0.72);
+  ductBackR.translate(1.248, cyBase, 1.06);
   addSymmetric(ductBackR, 'darkMetal');
 
-  // Metallic anti-ice leading-edge intake collar ring (offset +0.005 m proud of lip)
+  // Metallic anti-ice leading-edge intake collar ring wrapping seamlessly inside & outside lip
   const collarStations = [
-    { z: zIn + 0.044, cx: 1.275, cy: cyBase, rx: 0.312, ryTop: 0.376, ryBot: 0.365, sTop: 2.31, sBot: 2.31, cantRad: cant },
-    { z: zIn + 0.061, cx: 1.275, cy: cyBase, rx: 0.324, ryTop: 0.391, ryBot: 0.379, sTop: 2.33, sBot: 2.33, cantRad: cant },
-    { z: zIn + 0.025, cx: 1.275, cy: cyBase, rx: 0.344, ryTop: 0.410, ryBot: 0.398, sTop: 2.38, sBot: 2.38, cantRad: cant },
+    { z: zIn - 0.040, cx: 1.274, cy: cyBase, rx: 0.288, ryTop: 0.350, ryBot: 0.339, sTop: 2.28, sBot: 2.28, cantRad: cant },
+    { z: zIn + 0.060, cx: 1.275, cy: cyBase, rx: 0.322, ryTop: 0.389, ryBot: 0.377, sTop: 2.33, sBot: 2.33, cantRad: cant },
+    { z: zIn + 0.025, cx: 1.275, cy: cyBase, rx: 0.343, ryTop: 0.409, ryBot: 0.397, sTop: 2.38, sBot: 2.38, cantRad: cant },
     { z: zIn - 0.140, cx: 1.272, cy: cyBase, rx: 0.362, ryTop: 0.422, ryBot: 0.410, sTop: 2.38, sBot: 2.40, cantRad: cant * 0.72 }
   ];
   const collarR = loftRingsArcLengthUV(
@@ -232,21 +233,21 @@ export function buildEngines(ctx) {
   // 4. COMPRESSOR SPINNERS + 56 TWISTED BLADES (28/ENGINE VIA 2 INSTANCEDMESHES!)
   // ---------------------------------------------------------------------------
   const bladeCount = ENGINES.compressorBlades; // 28 >= 24 spec!
-  const compZ = 0.86;
-  const compX = 1.235;
+  const compZ = 1.24;
+  const compX = 1.250;
 
-  // Aerodynamic conical spinner dome + stator hub ring (in titanium bucket)
+  // High-contrast bright metallic conical spinner dome against dark rear compressor bulkhead
   const spinnerPts = [
-    new THREE.Vector2(0.112, -0.040),
-    new THREE.Vector2(0.112,  0.000),
-    new THREE.Vector2(0.088,  0.090),
-    new THREE.Vector2(0.042,  0.160),
-    new THREE.Vector2(0.001,  0.195)
+    new THREE.Vector2(0.114, -0.040),
+    new THREE.Vector2(0.114,  0.000),
+    new THREE.Vector2(0.090,  0.095),
+    new THREE.Vector2(0.044,  0.168),
+    new THREE.Vector2(0.001,  0.205)
   ];
   const spinnerR = new THREE.LatheGeometry(spinnerPts, 24);
   spinnerR.rotateX(Math.PI * 0.5);
   spinnerR.translate(compX, cyBase, compZ);
-  addSymmetric(spinnerR, 'titanium');
+  addSymmetric(spinnerR, 'ordnanceAlum');
 
   // Single twisted airfoil compressor blade geometry (shared by both rotor InstancedMeshes!)
   const bladePts = [
@@ -432,6 +433,7 @@ export function buildEngines(ctx) {
     ['airframeBelly', mats.airframeBelly, 28, 34],
     ['accentPanel', mats.accentPanel, 28, 32],
     ['titanium', mats.titanium, false, 30],
+    ['ordnanceAlum', mats.ordnanceAlum, false, 30],
     ['burntExhaust', mats.burntExhaust, 32, 32],
     ['darkMetal', mats.darkMetal, false, 30],
     ['exhaustGlow', mats.exhaustGlow, false, null]

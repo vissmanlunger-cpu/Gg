@@ -355,17 +355,18 @@ export function buildWingMech(ctx) {
     }));
 
     // Pair of streamlined underwing flap track canoe fairings per section (4 per wing = 8 total!)
+    // Strictly slung beneath wingBottomY with downward-sloped aft tail clearing 40-deg deployed flaps!
     for (const tf of fsec.trackFracs) {
       const tx = fsec.x0 + (fsec.x1 - fsec.x0) * tf;
       const base = evalWingAt(tx, false);
-      const zTe = base.leadZ - base.chord;
-      const yBot = wingBottomY(tx) - 0.036;
-      const canoeLen = base.chord * 0.44;
+      const zHinge = base.leadZ - base.chord * (1.0 - fsec.chordFrac);
+      const yBot = wingBottomY(tx);
+      const canoeLen = base.chord * 0.36;
       const canoeKey = [
-        { z: zTe + canoeLen * 0.92, cx: tx, cy: yBot + 0.030, rx: 0.010, ryTop: 0.010, ryBot: 0.010, sTop: 2.0, sBot: 2.0 },
-        { z: zTe + canoeLen * 0.62, cx: tx, cy: yBot + 0.005, rx: 0.046, ryTop: 0.045, ryBot: 0.052, sTop: 2.2, sBot: 2.4 },
-        { z: zTe + canoeLen * 0.25, cx: tx, cy: yBot - 0.002, rx: 0.042, ryTop: 0.042, ryBot: 0.048, sTop: 2.2, sBot: 2.4 },
-        { z: zTe - canoeLen * 0.14, cx: tx, cy: yBot + 0.014, rx: 0.012, ryTop: 0.014, ryBot: 0.014, sTop: 2.0, sBot: 2.0 }
+        { z: zHinge + canoeLen * 0.72, cx: tx, cy: yBot - 0.012, rx: 0.010, ryTop: 0.010, ryBot: 0.010, sTop: 2.0, sBot: 2.0 },
+        { z: zHinge + canoeLen * 0.36, cx: tx, cy: yBot - 0.046, rx: 0.044, ryTop: 0.036, ryBot: 0.048, sTop: 2.2, sBot: 2.4 },
+        { z: zHinge - canoeLen * 0.04, cx: tx, cy: yBot - 0.095, rx: 0.038, ryTop: 0.030, ryBot: 0.042, sTop: 2.2, sBot: 2.4 },
+        { z: zHinge - canoeLen * 0.38, cx: tx, cy: yBot - 0.165, rx: 0.012, ryTop: 0.012, ryBot: 0.014, sTop: 2.0, sBot: 2.0 }
       ];
       const canoeR = loftRingsArcLengthUV(
         resampleStationsCatmullRom(canoeKey, 8).map((st) => makeSuperellipseRing(st, 14)),
@@ -373,9 +374,10 @@ export function buildWingMech(ctx) {
       );
       addStaticSymmetric(canoeR, staticFairings);
 
-      // Titanium internal track hinge arm protruding from canoe aft slot
-      const armR = makeBeveledPanel(0.022, 0.048, canoeLen * 0.36, 0.005, 1);
-      armR.translate(tx, yBot + 0.018, zTe + canoeLen * 0.24);
+      // Titanium internal track hinge arm tucked cleanly inside the downward-sloped canoe
+      const armR = makeBeveledPanel(0.020, 0.036, canoeLen * 0.34, 0.005, 1);
+      armR.rotateX(-0.34);
+      armR.translate(tx, yBot - 0.088, zHinge - canoeLen * 0.06);
       addStaticSymmetric(armR, staticHardware);
     }
   }

@@ -9,7 +9,7 @@
 //   - Wingtip airbrake pods (14.36 m exact wingspan) with aft internal hydraulic actuator core
 //   - Under-pod landing/taxi lights with solidified anti-glare shields + port/starboard ANO nav lights
 //   - Flush-offset fuel filler caps, access hatches & 10 machined pylon hardpoint pads
-// QA_BUDGET: tris=18196 meshes=8
+// QA_BUDGET: tris=18676 meshes=8
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -41,12 +41,12 @@ function makeWingSectionRing(st, halfSegs = 22) {
     const xNorm = xStart + (xEnd - xStart) * u;
     const { yt, yc } = evalAirfoilPoint(xNorm, thickness, camber, 0.42);
     let yThick = yt;
-    // Smooth rounded bullnose at trimmed front/rear spar cove boundaries
-    if (xStart > 0.001 && u < 0.09) {
-      yThick *= Math.sin((u / 0.09) * Math.PI * 0.5);
+    // Smooth rounded bullnose at trimmed front/rear spar cove boundaries (recessed cleanly inside retracted mech!)
+    if (xStart > 0.001 && u < 0.11) {
+      yThick *= Math.sin((u / 0.11) * Math.PI * 0.5) * 0.90;
     }
-    if (xEnd < 0.999 && u > 0.92) {
-      yThick *= Math.sin(((1.0 - u) / 0.08) * Math.PI * 0.5);
+    if (xEnd < 0.999 && u > 0.86) {
+      yThick *= Math.sin(((1.0 - u) / 0.14) * Math.PI * 0.5) * 0.88;
     }
     const localZ = -xNorm * chord;
     const localY = (yc + sign * yThick) * chord;
@@ -192,27 +192,33 @@ export function buildWings(ctx) {
   }
 
   // ---------------------------------------------------------------------------
-  // 1. PRIMARY TsAGI SR-16 WING STRUCTURE (4 seamless spanwise assemblies per side)
+  // 1. PRIMARY TsAGI SR-16 WING STRUCTURE (watertight coves — zero underwing sky leaks!)
   // ---------------------------------------------------------------------------
-  // 1a. Embedded wing root (x = 0.52 -> 1.46, full 100% chord, merges into fuselage shoulder)
-  const rootPanelR = loftWingPanel(0.52, 1.46, 6, false, 0.0, 1.0, 20);
+  // 1a. Embedded wing root (x = 0.52 -> 1.48, full 100% chord, merges into fuselage shoulder)
+  const rootPanelR = loftWingPanel(0.52, 1.48, 6, false, 0.0, 1.0, 20);
   addSymmetric(rootPanelR, 'airframe');
 
-  // 1b. Inboard main torsion box (x = 1.44 -> 3.68, NO dogtooth, slat/flap coves 0.115..0.762)
-  const inBoxR = loftWingPanel(1.44, WING.dogtoothX, 11, false, 0.115, 0.762, 20);
+  // 1b. Inboard main torsion box (x = 1.44 -> 3.68, NO dogtooth, watertight coves 0.065..0.805)
+  const inBoxR = loftWingPanel(1.44, WING.dogtoothX, 11, false, 0.065, 0.805, 20);
   addSymmetric(inBoxR, 'airframe');
 
-  // 1c. Outboard main torsion box (x = 3.68 -> 6.87, WITH +0.11 m dogtooth, coves 0.125..0.768)
-  const outBoxR = loftWingPanel(WING.dogtoothX, 6.87, 13, true, 0.125, 0.768, 20);
+  // 1c. Outboard main torsion box (x = 3.68 -> 6.87, WITH +0.11 m dogtooth, watertight coves 0.070..0.818)
+  const outBoxR = loftWingPanel(WING.dogtoothX, 6.87, 13, true, 0.070, 0.818, 20);
   addSymmetric(outBoxR, 'airframe');
 
   // 1d. Wingtip pod root closure (x = 6.84 -> 6.98, full chord entering wingtip pod)
   const tipClosureR = loftWingPanel(6.84, 6.98, 3, true, 0.0, 1.0, 18);
   addSymmetric(tipClosureR, 'airframe');
 
-  // 1e. Internal metallic front/rear spar web cove liners (visible when slats/flaps deploy!)
-  const inSparR = loftWingPanel(1.46, WING.dogtoothX - 0.01, 6, false, 0.100, 0.128, 10);
-  const outSparR = loftWingPanel(WING.dogtoothX + 0.01, 6.85, 7, true, 0.110, 0.138, 10);
+  // 1e. Inter-surface full-chord structural divider ribs closing gaps between flaps & aileron!
+  const flapDividerR = loftWingPanel(3.15, 3.21, 2, false, 0.72, 0.99, 10);
+  const ailDividerR = loftWingPanel(4.85, 4.93, 2, true, 0.72, 0.99, 10);
+  addSymmetric(flapDividerR, 'airframe');
+  addSymmetric(ailDividerR, 'airframe');
+
+  // 1f. Internal metallic front & rear spar cove web liners (visible when slats/flaps deploy!)
+  const inSparR = loftWingPanel(1.46, WING.dogtoothX - 0.01, 6, false, 0.060, 0.115, 10);
+  const outSparR = loftWingPanel(WING.dogtoothX + 0.01, 6.85, 7, true, 0.065, 0.120, 10);
   addSymmetric(inSparR, 'titanium');
   addSymmetric(outSparR, 'titanium');
 

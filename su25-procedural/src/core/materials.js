@@ -388,12 +388,13 @@ export function createMaterialLibrary(texSize = 1024) {
       side: THREE.DoubleSide
     }),
     klenOptic: new THREE.MeshPhysicalMaterial({
-      color: 0x0B2B26,
-      emissive: 0x10B981,
-      emissiveIntensity: 0.65,
+      color: 0x071216,
+      emissive: 0x0B2D28,
+      emissiveIntensity: 0.22,
       roughness: 0.05,
-      metalness: 0.2,
-      clearcoat: 1.0
+      metalness: 0.25,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04
     }),
     cockpitPanel: new THREE.MeshStandardMaterial({
       map: cockpitTex,
@@ -408,12 +409,12 @@ export function createMaterialLibrary(texSize = 1024) {
       metalness: 0.32
     }),
     ordnanceAlum: new THREE.MeshPhysicalMaterial({
-      color: 0xB4BDC7,
+      color: 0xC6CFD9,
       normalMap: maps.normalMap,
-      normalScale: new THREE.Vector2(0.35, 0.35),
-      roughness: 0.34,
-      metalness: 0.84,
-      clearcoat: 0.25
+      normalScale: new THREE.Vector2(0.30, 0.30),
+      roughness: 0.28,
+      metalness: 0.88,
+      clearcoat: 0.28
     }),
     ordnanceWhite: new THREE.MeshPhysicalMaterial({
       color: 0xE2E7EC,
@@ -444,37 +445,63 @@ export function createMaterialLibrary(texSize = 1024) {
       m.wireframe = isWire;
       if (isWire && hex !== undefined) m.color.setHex(hex);
     };
+    const setMat = (m, hex, rough, metal, coat = 0.0) => {
+      m.color.setHex(hex);
+      m.roughness = rough;
+      m.metalness = metal;
+      if ('clearcoat' in m) m.clearcoat = coat;
+      m.wireframe = false;
+    };
 
     if (mode === 'sketch') {
       if (scene) scene.background = new THREE.Color('#F6F4EF');
-      mats.airframe.color.setHex(0xDCD9D0); mats.airframe.map = maps.albedoSketch; mats.airframe.roughness = 0.86; mats.airframe.metalness = 0.05; mats.airframe.clearcoat = 0.0; mats.airframe.wireframe = false;
-      mats.airframeBelly.color.setHex(0xE6E3DA); mats.airframeBelly.map = maps.albedoSketch; mats.airframeBelly.roughness = 0.86; mats.airframeBelly.metalness = 0.05; mats.airframeBelly.wireframe = false;
-      mats.accentPanel.color.setHex(0xBCB8AE); mats.accentPanel.map = maps.albedoSketch; mats.accentPanel.roughness = 0.82; mats.accentPanel.metalness = 0.10; mats.accentPanel.wireframe = false;
-      mats.dielectricGreen.color.setHex(0x7D937D); mats.dielectricGreen.wireframe = false;
-      mats.titanium.color.setHex(0x6E7178); mats.titanium.roughness = 0.55; mats.titanium.metalness = 0.42; mats.titanium.wireframe = false;
-      mats.burntExhaust.color.setHex(0x52555C); mats.burntExhaust.wireframe = false;
-      mats.darkMetal.color.setHex(0x3A3C40); mats.darkMetal.wireframe = false;
-      mats.ordnanceOlive.color.setHex(0xC2BEB4); mats.ordnanceOlive.wireframe = false;
-      mats.ordnanceAlum.color.setHex(0xCCC8BE); mats.ordnanceAlum.wireframe = false;
-      mats.ordnanceWhite.color.setHex(0xDDD9CF); mats.ordnanceWhite.wireframe = false;
-      mats.canopyGlass.color.setHex(0x344454); mats.canopyGlass.opacity = 0.54; mats.canopyGlass.wireframe = false;
-      mats.exhaustGlow.emissive.setHex(0x000000); mats.exhaustGlow.emissiveIntensity = 0;
+      mats.airframe.map = maps.albedoSketch;
+      mats.airframeBelly.map = maps.albedoSketch;
+      mats.accentPanel.map = maps.albedoSketch;
+      setMat(mats.airframe,        0xDCD9D0, 0.86, 0.05, 0.0);
+      setMat(mats.airframeBelly,   0xE6E3DA, 0.86, 0.05, 0.0);
+      setMat(mats.accentPanel,     0xBCB8AE, 0.82, 0.08, 0.0);
+      setMat(mats.dielectricGreen, 0x7D937D, 0.78, 0.04, 0.0);
+      setMat(mats.titanium,        0x8A8E96, 0.62, 0.28, 0.0);
+      setMat(mats.burntExhaust,    0x5A5E66, 0.72, 0.18, 0.0);
+      setMat(mats.darkMetal,       0x3A3C40, 0.76, 0.14, 0.0);
+      setMat(mats.ordnanceOlive,   0xC2BEB4, 0.82, 0.06, 0.0);
+      setMat(mats.ordnanceAlum,    0xD0CCC2, 0.76, 0.12, 0.0);
+      setMat(mats.ordnanceWhite,   0xE2DFD6, 0.78, 0.06, 0.0);
+      setMat(mats.canopyGlass,     0x2C3E50, 0.12, 0.12, 0.6);
+      mats.canopyGlass.opacity = 0.56;
+      setMat(mats.klenOptic,       0x1C282B, 0.14, 0.12, 0.4);
+      mats.klenOptic.emissiveIntensity = 0.0;
+      mats.exhaustGlow.color.setHex(0x363A40);
+      mats.exhaustGlow.emissive.setHex(0x000000);
+      mats.exhaustGlow.emissiveIntensity = 0;
       mats.edgeLine.color.setHex(0x1B1D21); mats.edgeLine.opacity = 0.72;
       edgeLines.forEach((l) => { l.visible = showEdges; });
     } else if (mode === 'clay') {
+      // Uniform matte sculptural clay override across ALL materials (including InstancedMesh B-8M1 & nozzles!)
       if (scene) scene.background = new THREE.Color('#161922');
-      mats.airframe.color.setHex(0xD4D0C8); mats.airframe.map = null; mats.airframe.roughness = 0.74; mats.airframe.metalness = 0.04; mats.airframe.clearcoat = 0.0; mats.airframe.wireframe = false;
-      mats.airframeBelly.color.setHex(0xDCD8D0); mats.airframeBelly.map = null; mats.airframeBelly.roughness = 0.74; mats.airframeBelly.metalness = 0.04; mats.airframeBelly.wireframe = false;
-      mats.accentPanel.color.setHex(0xB4B0A8); mats.accentPanel.map = null; mats.accentPanel.roughness = 0.72; mats.accentPanel.metalness = 0.06; mats.accentPanel.wireframe = false;
-      mats.dielectricGreen.color.setHex(0x9FA39D); mats.dielectricGreen.wireframe = false;
-      mats.titanium.color.setHex(0x888B92); mats.titanium.roughness = 0.65; mats.titanium.metalness = 0.12; mats.titanium.wireframe = false;
-      mats.burntExhaust.color.setHex(0x6E7178); mats.burntExhaust.wireframe = false;
-      mats.darkMetal.color.setHex(0x4E5158); mats.darkMetal.wireframe = false;
-      mats.ordnanceOlive.color.setHex(0xC2BEB6); mats.ordnanceOlive.wireframe = false;
-      mats.ordnanceAlum.color.setHex(0xCAC6BE); mats.ordnanceAlum.wireframe = false;
-      mats.ordnanceWhite.color.setHex(0xD8D4CC); mats.ordnanceWhite.wireframe = false;
-      mats.canopyGlass.color.setHex(0x1E293B); mats.canopyGlass.opacity = 0.72; mats.canopyGlass.wireframe = false;
-      mats.exhaustGlow.emissive.setHex(0x000000); mats.exhaustGlow.emissiveIntensity = 0;
+      mats.airframe.map = null;
+      mats.airframeBelly.map = null;
+      mats.accentPanel.map = null;
+      setMat(mats.airframe,        0xD4D0C8, 0.78, 0.04, 0.0);
+      setMat(mats.airframeBelly,   0xDCD8D0, 0.78, 0.04, 0.0);
+      setMat(mats.accentPanel,     0xBCB8B0, 0.76, 0.04, 0.0);
+      setMat(mats.dielectricGreen, 0xB8B6AE, 0.78, 0.04, 0.0);
+      setMat(mats.titanium,        0xC0BCB4, 0.76, 0.05, 0.0);
+      setMat(mats.burntExhaust,    0xAAA69E, 0.80, 0.05, 0.0);
+      setMat(mats.darkMetal,       0x8E8A82, 0.82, 0.05, 0.0);
+      setMat(mats.ordnanceOlive,   0xC8C4BC, 0.78, 0.04, 0.0);
+      setMat(mats.ordnanceAlum,    0xD2CEC6, 0.76, 0.04, 0.0);
+      setMat(mats.ordnanceWhite,   0xDCD8D0, 0.76, 0.04, 0.0);
+      setMat(mats.canopyGlass,     0x2A323D, 0.24, 0.06, 0.2);
+      mats.canopyGlass.opacity = 0.68;
+      setMat(mats.klenOptic,       0x6A6862, 0.72, 0.04, 0.0);
+      mats.klenOptic.emissiveIntensity = 0.0;
+      mats.exhaustGlow.color.setHex(0x88847C);
+      mats.exhaustGlow.roughness = 0.82;
+      mats.exhaustGlow.metalness = 0.04;
+      mats.exhaustGlow.emissive.setHex(0x000000);
+      mats.exhaustGlow.emissiveIntensity = 0;
       mats.edgeLine.color.setHex(0x0F172A); mats.edgeLine.opacity = 0.22;
       edgeLines.forEach((l) => { l.visible = showEdges; });
     } else if (mode === 'wireframe') {
@@ -491,23 +518,35 @@ export function createMaterialLibrary(texSize = 1024) {
       setWire(mats.ordnanceAlum, 0xFDBA74);
       setWire(mats.ordnanceWhite, 0xFDE68A);
       setWire(mats.canopyGlass, 0x38BDF8);
+      setWire(mats.klenOptic, 0x34D399);
+      mats.klenOptic.emissiveIntensity = 0.0;
       mats.exhaustGlow.emissive.setHex(0x000000); mats.exhaustGlow.emissiveIntensity = 0;
       edgeLines.forEach((l) => { l.visible = false; });
     } else {
-      // Metallic PBR (Russian VVS charcoal-grey aluminum + white belly + green dielectric caps + IBL)
+      // Metallic PBR (Russian VVS charcoal-grey aluminum + white belly + green dielectric fin cap + IBL)
       if (scene) scene.background = new THREE.Color('#0D121B');
-      mats.airframe.color.setHex(0x74808E); mats.airframe.map = maps.albedoPbr; mats.airframe.roughness = 0.42; mats.airframe.metalness = 0.72; mats.airframe.clearcoat = 0.26; mats.airframe.wireframe = false;
-      mats.airframeBelly.color.setHex(0xCBD4DE); mats.airframeBelly.map = maps.albedoPbr; mats.airframeBelly.roughness = 0.44; mats.airframeBelly.metalness = 0.56; mats.airframeBelly.wireframe = false;
-      mats.accentPanel.color.setHex(0x525C68); mats.accentPanel.map = maps.albedoPbr; mats.accentPanel.roughness = 0.40; mats.accentPanel.metalness = 0.76; mats.accentPanel.wireframe = false;
-      mats.dielectricGreen.color.setHex(0x2E7D32); mats.dielectricGreen.wireframe = false;
-      mats.titanium.color.setHex(0x88909C); mats.titanium.roughness = 0.28; mats.titanium.metalness = 0.90; mats.titanium.wireframe = false;
-      mats.burntExhaust.color.setHex(0x4E4239); mats.burntExhaust.roughness = 0.30; mats.burntExhaust.metalness = 0.94; mats.burntExhaust.wireframe = false;
-      mats.darkMetal.color.setHex(0x232830); mats.darkMetal.roughness = 0.38; mats.darkMetal.metalness = 0.86; mats.darkMetal.wireframe = false;
-      mats.ordnanceOlive.color.setHex(0x5A6354); mats.ordnanceOlive.roughness = 0.52; mats.ordnanceOlive.metalness = 0.38; mats.ordnanceOlive.wireframe = false;
-      mats.ordnanceAlum.color.setHex(0xAEB7C2); mats.ordnanceAlum.roughness = 0.30; mats.ordnanceAlum.metalness = 0.86; mats.ordnanceAlum.wireframe = false;
-      mats.ordnanceWhite.color.setHex(0xDCE2E8); mats.ordnanceWhite.roughness = 0.34; mats.ordnanceWhite.metalness = 0.24; mats.ordnanceWhite.wireframe = false;
-      mats.canopyGlass.color.setHex(0x0E1A28); mats.canopyGlass.opacity = 0.62; mats.canopyGlass.wireframe = false;
-      mats.exhaustGlow.emissive.setHex(0xFF6B1A); mats.exhaustGlow.emissiveIntensity = 2.4;
+      mats.airframe.map = maps.albedoPbr;
+      mats.airframeBelly.map = maps.albedoPbr;
+      mats.accentPanel.map = maps.albedoPbr;
+      setMat(mats.airframe,        0x74808E, 0.42, 0.72, 0.26);
+      setMat(mats.airframeBelly,   0xCBD4DE, 0.44, 0.56, 0.14);
+      setMat(mats.accentPanel,     0x525C68, 0.40, 0.76, 0.22);
+      setMat(mats.dielectricGreen, 0x2E7D32, 0.54, 0.06, 0.15);
+      setMat(mats.titanium,        0x9AA3B0, 0.26, 0.90, 0.24);
+      setMat(mats.burntExhaust,    0x4E4239, 0.30, 0.94, 0.30);
+      setMat(mats.darkMetal,       0x1C2026, 0.44, 0.80, 0.08);
+      setMat(mats.ordnanceOlive,   0x5A6354, 0.52, 0.36, 0.08);
+      setMat(mats.ordnanceAlum,    0xCDD6E0, 0.24, 0.90, 0.30);
+      setMat(mats.ordnanceWhite,   0xE4E9EE, 0.32, 0.18, 0.38);
+      setMat(mats.canopyGlass,     0x0E1A28, 0.06, 0.18, 1.00);
+      mats.canopyGlass.opacity = 0.62;
+      setMat(mats.klenOptic,       0x071216, 0.05, 0.25, 1.00);
+      mats.klenOptic.emissiveIntensity = 0.22;
+      mats.exhaustGlow.color.setHex(0x22262C);
+      mats.exhaustGlow.roughness = 0.45;
+      mats.exhaustGlow.metalness = 0.72;
+      mats.exhaustGlow.emissive.setHex(0xFF6B1A);
+      mats.exhaustGlow.emissiveIntensity = 2.4;
       mats.edgeLine.color.setHex(0x090C12); mats.edgeLine.opacity = 0.16;
       edgeLines.forEach((l) => { l.visible = false; });
     }

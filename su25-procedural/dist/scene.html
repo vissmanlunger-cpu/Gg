@@ -173,8 +173,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://esm.sh/three@0.170.0",
-    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
   }
 }
 </script>
@@ -1535,12 +1535,13 @@ function createMaterialLibrary(texSize = 1024) {
       side: THREE.DoubleSide
     }),
     klenOptic: new THREE.MeshPhysicalMaterial({
-      color: 0x0B2B26,
-      emissive: 0x10B981,
-      emissiveIntensity: 0.65,
+      color: 0x071216,
+      emissive: 0x0B2D28,
+      emissiveIntensity: 0.22,
       roughness: 0.05,
-      metalness: 0.2,
-      clearcoat: 1.0
+      metalness: 0.25,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04
     }),
     cockpitPanel: new THREE.MeshStandardMaterial({
       map: cockpitTex,
@@ -1555,12 +1556,12 @@ function createMaterialLibrary(texSize = 1024) {
       metalness: 0.32
     }),
     ordnanceAlum: new THREE.MeshPhysicalMaterial({
-      color: 0xB4BDC7,
+      color: 0xC6CFD9,
       normalMap: maps.normalMap,
-      normalScale: new THREE.Vector2(0.35, 0.35),
-      roughness: 0.34,
-      metalness: 0.84,
-      clearcoat: 0.25
+      normalScale: new THREE.Vector2(0.30, 0.30),
+      roughness: 0.28,
+      metalness: 0.88,
+      clearcoat: 0.28
     }),
     ordnanceWhite: new THREE.MeshPhysicalMaterial({
       color: 0xE2E7EC,
@@ -1591,37 +1592,63 @@ function createMaterialLibrary(texSize = 1024) {
       m.wireframe = isWire;
       if (isWire && hex !== undefined) m.color.setHex(hex);
     };
+    const setMat = (m, hex, rough, metal, coat = 0.0) => {
+      m.color.setHex(hex);
+      m.roughness = rough;
+      m.metalness = metal;
+      if ('clearcoat' in m) m.clearcoat = coat;
+      m.wireframe = false;
+    };
 
     if (mode === 'sketch') {
       if (scene) scene.background = new THREE.Color('#F6F4EF');
-      mats.airframe.color.setHex(0xDCD9D0); mats.airframe.map = maps.albedoSketch; mats.airframe.roughness = 0.86; mats.airframe.metalness = 0.05; mats.airframe.clearcoat = 0.0; mats.airframe.wireframe = false;
-      mats.airframeBelly.color.setHex(0xE6E3DA); mats.airframeBelly.map = maps.albedoSketch; mats.airframeBelly.roughness = 0.86; mats.airframeBelly.metalness = 0.05; mats.airframeBelly.wireframe = false;
-      mats.accentPanel.color.setHex(0xBCB8AE); mats.accentPanel.map = maps.albedoSketch; mats.accentPanel.roughness = 0.82; mats.accentPanel.metalness = 0.10; mats.accentPanel.wireframe = false;
-      mats.dielectricGreen.color.setHex(0x7D937D); mats.dielectricGreen.wireframe = false;
-      mats.titanium.color.setHex(0x6E7178); mats.titanium.roughness = 0.55; mats.titanium.metalness = 0.42; mats.titanium.wireframe = false;
-      mats.burntExhaust.color.setHex(0x52555C); mats.burntExhaust.wireframe = false;
-      mats.darkMetal.color.setHex(0x3A3C40); mats.darkMetal.wireframe = false;
-      mats.ordnanceOlive.color.setHex(0xC2BEB4); mats.ordnanceOlive.wireframe = false;
-      mats.ordnanceAlum.color.setHex(0xCCC8BE); mats.ordnanceAlum.wireframe = false;
-      mats.ordnanceWhite.color.setHex(0xDDD9CF); mats.ordnanceWhite.wireframe = false;
-      mats.canopyGlass.color.setHex(0x344454); mats.canopyGlass.opacity = 0.54; mats.canopyGlass.wireframe = false;
-      mats.exhaustGlow.emissive.setHex(0x000000); mats.exhaustGlow.emissiveIntensity = 0;
+      mats.airframe.map = maps.albedoSketch;
+      mats.airframeBelly.map = maps.albedoSketch;
+      mats.accentPanel.map = maps.albedoSketch;
+      setMat(mats.airframe,        0xDCD9D0, 0.86, 0.05, 0.0);
+      setMat(mats.airframeBelly,   0xE6E3DA, 0.86, 0.05, 0.0);
+      setMat(mats.accentPanel,     0xBCB8AE, 0.82, 0.08, 0.0);
+      setMat(mats.dielectricGreen, 0x7D937D, 0.78, 0.04, 0.0);
+      setMat(mats.titanium,        0x8A8E96, 0.62, 0.28, 0.0);
+      setMat(mats.burntExhaust,    0x5A5E66, 0.72, 0.18, 0.0);
+      setMat(mats.darkMetal,       0x3A3C40, 0.76, 0.14, 0.0);
+      setMat(mats.ordnanceOlive,   0xC2BEB4, 0.82, 0.06, 0.0);
+      setMat(mats.ordnanceAlum,    0xD0CCC2, 0.76, 0.12, 0.0);
+      setMat(mats.ordnanceWhite,   0xE2DFD6, 0.78, 0.06, 0.0);
+      setMat(mats.canopyGlass,     0x2C3E50, 0.12, 0.12, 0.6);
+      mats.canopyGlass.opacity = 0.56;
+      setMat(mats.klenOptic,       0x1C282B, 0.14, 0.12, 0.4);
+      mats.klenOptic.emissiveIntensity = 0.0;
+      mats.exhaustGlow.color.setHex(0x363A40);
+      mats.exhaustGlow.emissive.setHex(0x000000);
+      mats.exhaustGlow.emissiveIntensity = 0;
       mats.edgeLine.color.setHex(0x1B1D21); mats.edgeLine.opacity = 0.72;
       edgeLines.forEach((l) => { l.visible = showEdges; });
     } else if (mode === 'clay') {
+      // Uniform matte sculptural clay override across ALL materials (including InstancedMesh B-8M1 & nozzles!)
       if (scene) scene.background = new THREE.Color('#161922');
-      mats.airframe.color.setHex(0xD4D0C8); mats.airframe.map = null; mats.airframe.roughness = 0.74; mats.airframe.metalness = 0.04; mats.airframe.clearcoat = 0.0; mats.airframe.wireframe = false;
-      mats.airframeBelly.color.setHex(0xDCD8D0); mats.airframeBelly.map = null; mats.airframeBelly.roughness = 0.74; mats.airframeBelly.metalness = 0.04; mats.airframeBelly.wireframe = false;
-      mats.accentPanel.color.setHex(0xB4B0A8); mats.accentPanel.map = null; mats.accentPanel.roughness = 0.72; mats.accentPanel.metalness = 0.06; mats.accentPanel.wireframe = false;
-      mats.dielectricGreen.color.setHex(0x9FA39D); mats.dielectricGreen.wireframe = false;
-      mats.titanium.color.setHex(0x888B92); mats.titanium.roughness = 0.65; mats.titanium.metalness = 0.12; mats.titanium.wireframe = false;
-      mats.burntExhaust.color.setHex(0x6E7178); mats.burntExhaust.wireframe = false;
-      mats.darkMetal.color.setHex(0x4E5158); mats.darkMetal.wireframe = false;
-      mats.ordnanceOlive.color.setHex(0xC2BEB6); mats.ordnanceOlive.wireframe = false;
-      mats.ordnanceAlum.color.setHex(0xCAC6BE); mats.ordnanceAlum.wireframe = false;
-      mats.ordnanceWhite.color.setHex(0xD8D4CC); mats.ordnanceWhite.wireframe = false;
-      mats.canopyGlass.color.setHex(0x1E293B); mats.canopyGlass.opacity = 0.72; mats.canopyGlass.wireframe = false;
-      mats.exhaustGlow.emissive.setHex(0x000000); mats.exhaustGlow.emissiveIntensity = 0;
+      mats.airframe.map = null;
+      mats.airframeBelly.map = null;
+      mats.accentPanel.map = null;
+      setMat(mats.airframe,        0xD4D0C8, 0.78, 0.04, 0.0);
+      setMat(mats.airframeBelly,   0xDCD8D0, 0.78, 0.04, 0.0);
+      setMat(mats.accentPanel,     0xBCB8B0, 0.76, 0.04, 0.0);
+      setMat(mats.dielectricGreen, 0xB8B6AE, 0.78, 0.04, 0.0);
+      setMat(mats.titanium,        0xC0BCB4, 0.76, 0.05, 0.0);
+      setMat(mats.burntExhaust,    0xAAA69E, 0.80, 0.05, 0.0);
+      setMat(mats.darkMetal,       0x8E8A82, 0.82, 0.05, 0.0);
+      setMat(mats.ordnanceOlive,   0xC8C4BC, 0.78, 0.04, 0.0);
+      setMat(mats.ordnanceAlum,    0xD2CEC6, 0.76, 0.04, 0.0);
+      setMat(mats.ordnanceWhite,   0xDCD8D0, 0.76, 0.04, 0.0);
+      setMat(mats.canopyGlass,     0x2A323D, 0.24, 0.06, 0.2);
+      mats.canopyGlass.opacity = 0.68;
+      setMat(mats.klenOptic,       0x6A6862, 0.72, 0.04, 0.0);
+      mats.klenOptic.emissiveIntensity = 0.0;
+      mats.exhaustGlow.color.setHex(0x88847C);
+      mats.exhaustGlow.roughness = 0.82;
+      mats.exhaustGlow.metalness = 0.04;
+      mats.exhaustGlow.emissive.setHex(0x000000);
+      mats.exhaustGlow.emissiveIntensity = 0;
       mats.edgeLine.color.setHex(0x0F172A); mats.edgeLine.opacity = 0.22;
       edgeLines.forEach((l) => { l.visible = showEdges; });
     } else if (mode === 'wireframe') {
@@ -1638,23 +1665,35 @@ function createMaterialLibrary(texSize = 1024) {
       setWire(mats.ordnanceAlum, 0xFDBA74);
       setWire(mats.ordnanceWhite, 0xFDE68A);
       setWire(mats.canopyGlass, 0x38BDF8);
+      setWire(mats.klenOptic, 0x34D399);
+      mats.klenOptic.emissiveIntensity = 0.0;
       mats.exhaustGlow.emissive.setHex(0x000000); mats.exhaustGlow.emissiveIntensity = 0;
       edgeLines.forEach((l) => { l.visible = false; });
     } else {
-      // Metallic PBR (Russian VVS charcoal-grey aluminum + white belly + green dielectric caps + IBL)
+      // Metallic PBR (Russian VVS charcoal-grey aluminum + white belly + green dielectric fin cap + IBL)
       if (scene) scene.background = new THREE.Color('#0D121B');
-      mats.airframe.color.setHex(0x74808E); mats.airframe.map = maps.albedoPbr; mats.airframe.roughness = 0.42; mats.airframe.metalness = 0.72; mats.airframe.clearcoat = 0.26; mats.airframe.wireframe = false;
-      mats.airframeBelly.color.setHex(0xCBD4DE); mats.airframeBelly.map = maps.albedoPbr; mats.airframeBelly.roughness = 0.44; mats.airframeBelly.metalness = 0.56; mats.airframeBelly.wireframe = false;
-      mats.accentPanel.color.setHex(0x525C68); mats.accentPanel.map = maps.albedoPbr; mats.accentPanel.roughness = 0.40; mats.accentPanel.metalness = 0.76; mats.accentPanel.wireframe = false;
-      mats.dielectricGreen.color.setHex(0x2E7D32); mats.dielectricGreen.wireframe = false;
-      mats.titanium.color.setHex(0x88909C); mats.titanium.roughness = 0.28; mats.titanium.metalness = 0.90; mats.titanium.wireframe = false;
-      mats.burntExhaust.color.setHex(0x4E4239); mats.burntExhaust.roughness = 0.30; mats.burntExhaust.metalness = 0.94; mats.burntExhaust.wireframe = false;
-      mats.darkMetal.color.setHex(0x232830); mats.darkMetal.roughness = 0.38; mats.darkMetal.metalness = 0.86; mats.darkMetal.wireframe = false;
-      mats.ordnanceOlive.color.setHex(0x5A6354); mats.ordnanceOlive.roughness = 0.52; mats.ordnanceOlive.metalness = 0.38; mats.ordnanceOlive.wireframe = false;
-      mats.ordnanceAlum.color.setHex(0xAEB7C2); mats.ordnanceAlum.roughness = 0.30; mats.ordnanceAlum.metalness = 0.86; mats.ordnanceAlum.wireframe = false;
-      mats.ordnanceWhite.color.setHex(0xDCE2E8); mats.ordnanceWhite.roughness = 0.34; mats.ordnanceWhite.metalness = 0.24; mats.ordnanceWhite.wireframe = false;
-      mats.canopyGlass.color.setHex(0x0E1A28); mats.canopyGlass.opacity = 0.62; mats.canopyGlass.wireframe = false;
-      mats.exhaustGlow.emissive.setHex(0xFF6B1A); mats.exhaustGlow.emissiveIntensity = 2.4;
+      mats.airframe.map = maps.albedoPbr;
+      mats.airframeBelly.map = maps.albedoPbr;
+      mats.accentPanel.map = maps.albedoPbr;
+      setMat(mats.airframe,        0x74808E, 0.42, 0.72, 0.26);
+      setMat(mats.airframeBelly,   0xCBD4DE, 0.44, 0.56, 0.14);
+      setMat(mats.accentPanel,     0x525C68, 0.40, 0.76, 0.22);
+      setMat(mats.dielectricGreen, 0x2E7D32, 0.54, 0.06, 0.15);
+      setMat(mats.titanium,        0x9AA3B0, 0.26, 0.90, 0.24);
+      setMat(mats.burntExhaust,    0x4E4239, 0.30, 0.94, 0.30);
+      setMat(mats.darkMetal,       0x1C2026, 0.44, 0.80, 0.08);
+      setMat(mats.ordnanceOlive,   0x5A6354, 0.52, 0.36, 0.08);
+      setMat(mats.ordnanceAlum,    0xCDD6E0, 0.24, 0.90, 0.30);
+      setMat(mats.ordnanceWhite,   0xE4E9EE, 0.32, 0.18, 0.38);
+      setMat(mats.canopyGlass,     0x0E1A28, 0.06, 0.18, 1.00);
+      mats.canopyGlass.opacity = 0.62;
+      setMat(mats.klenOptic,       0x071216, 0.05, 0.25, 1.00);
+      mats.klenOptic.emissiveIntensity = 0.22;
+      mats.exhaustGlow.color.setHex(0x22262C);
+      mats.exhaustGlow.roughness = 0.45;
+      mats.exhaustGlow.metalness = 0.72;
+      mats.exhaustGlow.emissive.setHex(0xFF6B1A);
+      mats.exhaustGlow.emissiveIntensity = 2.4;
       mats.edgeLine.color.setHex(0x090C12); mats.edgeLine.opacity = 0.16;
       edgeLines.forEach((l) => { l.visible = false; });
     }
@@ -1685,7 +1724,7 @@ function createMaterialLibrary(texSize = 1024) {
 //   - Asymmetric starboard-offset nose gear bay (+0.18 m) + main gear bay doors (2.51 m track)
 //   - Recessed 3-section built-in boarding ladder on port flank aft of cockpit
 //   - Beveled avionics hatches (normal-offset >= 0.007 m) + InstancedMesh structural fasteners
-// QA_BUDGET: tris=23836 meshes=8
+// QA_BUDGET: tris=23836 meshes=7
 // =============================================================================
 
 
@@ -1771,17 +1810,17 @@ function buildFuselage(ctx) {
   );
   buckets.accentPanel.push(spineGeo);
 
-  // Dielectric radio-transparent nose cap fairing & dorsal flush antenna panel (+0.006 m normal offset)
-  const noseDielectricKey = [
+  // Flush-molded Klen-PS nose cap fairing (fuselage color, NOT green!) & dorsal flush antenna panel
+  const noseCapKey = [
     { z: 6.96, cy: -0.33, rx: 0.11, ryTop: 0.09, ryBot: 0.03, sTop: 2.0, sBot: 2.2 },
     { z: 6.66, cy: -0.30, rx: 0.29, ryTop: 0.19, ryBot: 0.04, sTop: 2.1, sBot: 2.2 },
     { z: 6.32, cy: -0.26, rx: 0.43, ryTop: 0.26, ryBot: 0.04, sTop: 2.2, sBot: 2.2 }
   ];
-  const noseDieRings = resampleStationsCatmullRom(noseDielectricKey, 12).map((st) => makeSuperellipseRing(st, 28));
-  buckets.dielectricGreen.push(
-    loftRingsArcLengthUV(noseDieRings, { closeFront: true, closeBack: true, uvScaleU: 0.5, uvScaleV: 0.5 })
+  const noseCapRings = resampleStationsCatmullRom(noseCapKey, 12).map((st) => makeSuperellipseRing(st, 28));
+  buckets.airframe.push(
+    loftRingsArcLengthUV(noseCapRings, { closeFront: true, closeBack: true, uvScaleU: 0.5, uvScaleV: 0.5 })
   );
-  place(makeBeveledPanel(0.24, 0.024, 0.52, 0.008, 1), 'dielectricGreen', [0, 1.032, -0.85]);
+  place(makeBeveledPanel(0.24, 0.024, 0.52, 0.008, 1), 'accentPanel', [0, 1.032, -0.85]);
 
   // ---------------------------------------------------------------------------
   // 3. KLEN-PS CHISELED LASER RANGEFINDER OPTIC + HINGED NOSECONE SEAM & LATCHES
@@ -1901,13 +1940,13 @@ function buildFuselage(ctx) {
       [0, 0, dSign * 0.08]
     );
   }
-  // Main landing gear bay doors (track 2.51 m, wheelbase 3.57 m)
+  // Main landing gear bay doors tucked flush into lower fuselage/nacelle chine (zero floating overhang!)
   const mgL = SOCKETS.main_gear_L;
-  const mgW = FUSELAGE_FEATURES.mainGearBays.width;
-  const mgLen = FUSELAGE_FEATURES.mainGearBays.length;
-  const mainDoorR = makeBeveledPanel(mgW, 0.030, mgLen, 0.009, 1);
-  mainDoorR.rotateZ(-0.22);
-  mainDoorR.translate(-mgL[0] * 0.72, mgL[1] - 0.06, mgL[2]);
+  const mgW = FUSELAGE_FEATURES.mainGearBays.width * 0.82;
+  const mgLen = FUSELAGE_FEATURES.mainGearBays.length * 0.92;
+  const mainDoorR = makeBeveledPanel(mgW, 0.024, mgLen, 0.007, 1);
+  mainDoorR.rotateZ(0.42); // exact tangent to hull lower chine at x=0.50..0.78!
+  mainDoorR.translate(0.64, -0.675, mgL[2]);
   buckets.airframeBelly.push(mainDoorR);
   buckets.airframeBelly.push(mirrorGeometryX(mainDoorR));
 
@@ -2061,7 +2100,7 @@ function buildFuselage(ctx) {
 //   - Glare shield, textured Russian instrument panel + 8 3D gauge bezels
 //   - ASP-17BTs-8 optical sight / HUD + gun-camera housing + control stick (РУС) + throttles
 //   - Detailed pilot figure in ZSh-7 flight helmet, visor, KM-34 oxygen mask & corrugated hose
-// QA_BUDGET: tris=16342 meshes=11
+// QA_BUDGET: tris=16720 meshes=12
 // =============================================================================
 
 
@@ -2108,6 +2147,34 @@ function buildOpenCanopyShell(stations, arcSegs = 22) {
   return geo;
 }
 
+// Smooth variable-radius organic flight-suit sleeve loft along a CatmullRomCurve3
+function buildTaperedSleeve(curve, radii, steps = 10, radialSegs = 14) {
+  const frames = curve.computeFrenetFrames(steps, false);
+  const rings = [];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const pt = curve.getPointAt(u);
+    const rIdx = u * (radii.length - 1);
+    const i0 = Math.floor(rIdx);
+    const i1 = Math.min(radii.length - 1, i0 + 1);
+    const r = radii[i0] + (radii[i1] - radii[i0]) * (rIdx - i0);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    const ring = [];
+    for (let c = 0; c < radialSegs; c++) {
+      const th = (c / radialSegs) * Math.PI * 2;
+      const ct = Math.cos(th), st = Math.sin(th);
+      ring.push([
+        pt.x + (N.x * ct + B.x * st) * r,
+        pt.y + (N.y * ct + B.y * st) * r,
+        pt.z + (N.z * ct + B.z * st) * r
+      ]);
+    }
+    rings.push(ring);
+  }
+  return loftRingsArcLengthUV(rings, { closeFront: true, closeBack: true, flipWinding: false });
+}
+
 function buildCockpit(ctx) {
   const { datums, mats } = ctx;
   const { COCKPIT, SOCKETS } = datums;
@@ -2123,7 +2190,8 @@ function buildCockpit(ctx) {
     cockpitPanel: [],
     hudGlass: [],
     canopyGlass: [],
-    ordnanceOlive: []
+    ordnanceOlive: [],
+    ordnanceWhite: []
   };
   const lidBuckets = {
     canopyGlass: [],
@@ -2314,44 +2382,116 @@ function buildCockpit(ctx) {
   addToBucket(tubBuckets, 'titanium', pullRing, [sPos[0], sPos[1] - 0.06, sPos[2] + 0.38], [0.65, 0, 0]);
 
   // ---------------------------------------------------------------------------
-  // 6. DETAILED PILOT FIGURE (ZSh-7 Helmet, Visor, KM-34 Mask, Corrugated Hose)
+  // 6. ANATOMICAL PILOT FIGURE (Sculpted Flight Suit, Tapered Sleeves, Glossy ZSh-7
+  //    Helmet with Ear-Cups & Dark Lowered Tinted Visor, KM-34 Mask & Hose)
   // ---------------------------------------------------------------------------
   const pX = sPos[0], pY = sPos[1], pZ = sPos[2];
-  addToBucket(tubBuckets, 'ordnanceOlive', makeBeveledPanel(0.38, 0.40, 0.24, 0.065, 1), [pX, pY + 0.16, pZ + 0.08], [-0.16, 0, 0]);
-  for (const side of [-1, 1]) {
-    const shoulder = new THREE.SphereGeometry(0.098, 16, 12);
-    addToBucket(tubBuckets, 'ordnanceOlive', shoulder, [pX + side * 0.21, pY + 0.28, pZ + 0.08]);
-    const armCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(pX + side * 0.21, pY + 0.26, pZ + 0.08),
-      new THREE.Vector3(pX + side * 0.26, pY + 0.08, pZ + 0.28),
-      side < 0
-        ? new THREE.Vector3(-0.38, 0.50, 3.68)
-        : new THREE.Vector3(0.02, 0.52, 3.68)
-    ]);
-    const armTube = new THREE.TubeGeometry(armCurve, 14, 0.056, 14, false);
-    addToBucket(tubBuckets, 'ordnanceOlive', armTube);
-  }
-  const helmet = new THREE.SphereGeometry(0.158, 22, 16);
-  addToBucket(tubBuckets, 'ordnanceOlive', helmet, [pX, pY + 0.49, pZ + 0.12], null, [0.94, 1.04, 1.06]);
 
-  const visorOpen = new THREE.SphereGeometry(0.164, 16, 12, 0, Math.PI, 0.34, 0.88);
-  const visorSolid = solidifyShell(visorOpen, 0.008);
-  addToBucket(tubBuckets, 'darkMetal', visorSolid, [pX, pY + 0.49, pZ + 0.13]);
+  // 6a. Smooth multi-station anatomical torso & sloping shoulder yoke (zero boxy edges!)
+  const torsoKey = [
+    { y: pY - 0.08, cz: pZ + 0.13, rx: 0.175, rzF: 0.135, rzB: 0.115, s: 2.2 }, // seated waist/pelvis
+    { y: pY + 0.04, cz: pZ + 0.11, rx: 0.195, rzF: 0.145, rzB: 0.120, s: 2.3 }, // lower ribcage / vest
+    { y: pY + 0.18, cz: pZ + 0.09, rx: 0.228, rzF: 0.148, rzB: 0.122, s: 2.3 }, // broad chest / life preserver
+    { y: pY + 0.27, cz: pZ + 0.08, rx: 0.246, rzF: 0.128, rzB: 0.112, s: 2.2 }, // sculpted deltoid shoulder line
+    { y: pY + 0.34, cz: pZ + 0.09, rx: 0.155, rzF: 0.100, rzB: 0.096, s: 2.0 }, // smooth sloping trapezius
+    { y: pY + 0.39, cz: pZ + 0.11, rx: 0.082, rzF: 0.082, rzB: 0.082, s: 2.0 }  // flight-suit neck collar
+  ];
+  const torsoDense = resampleStationsCatmullRom(torsoKey, 12);
+  const torsoRings = torsoDense.map((st) => {
+    const ring = [];
+    const exp = 2.0 / st.s;
+    for (let c = 0; c < 20; c++) {
+      const th = (c / 20) * Math.PI * 2;
+      const sn = Math.sin(th), cs = Math.cos(th);
+      const lx = Math.sign(sn) * Math.pow(Math.abs(sn), exp) * st.rx;
+      const rz = cs >= 0 ? st.rzF : st.rzB;
+      const lz = Math.sign(cs) * Math.pow(Math.abs(cs), exp) * rz;
+      ring.push([pX + lx, st.y, st.cz + lz]);
+    }
+    return ring;
+  });
+  const torsoGeo = loftRingsArcLengthUV(torsoRings, { closeFront: true, closeBack: true, flipWinding: false });
+  tubBuckets.ordnanceOlive.push(torsoGeo);
+
+  // Parachute restraint harness straps curving cleanly over pilot chest
+  for (const side of [-1, 1]) {
+    const strapCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(pX + side * 0.11, pY + 0.33, pZ + 0.04),
+      new THREE.Vector3(pX + side * 0.11, pY + 0.24, pZ + 0.22),
+      new THREE.Vector3(pX + side * 0.07, pY + 0.06, pZ + 0.25)
+    ]);
+    addToBucket(tubBuckets, 'accentPanel', new THREE.TubeGeometry(strapCurve, 10, 0.018, 8, false));
+  }
+
+  // 6b. Tapered organic flight-suit sleeves (shoulder -> biceps -> elbow -> forearm -> wrist + gloved hand!)
+  for (const side of [-1, 1]) {
+    const armCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(pX + side * 0.215, pY + 0.255, pZ + 0.085),
+      new THREE.Vector3(pX + side * 0.245, pY + 0.145, pZ + 0.210),
+      new THREE.Vector3(pX + side * 0.235, pY + 0.085, pZ + 0.355),
+      side < 0
+        ? new THREE.Vector3(-0.375, 0.505, 3.675)
+        : new THREE.Vector3(0.018, 0.525, 3.685)
+    ]);
+    const sleeveGeo = buildTaperedSleeve(armCurve, [0.074, 0.062, 0.054, 0.044, 0.036], 10, 14);
+    tubBuckets.ordnanceOlive.push(sleeveGeo);
+
+    // Gloved pilot hand gripping stick (right) & twin throttles (left)
+    const handGeo = new THREE.SphereGeometry(0.040, 12, 10);
+    handGeo.scale(0.92, 0.86, 1.22);
+    addToBucket(
+      tubBuckets,
+      'darkMetal',
+      handGeo,
+      side < 0 ? [-0.38, 0.51, 3.70] : [0.005, 0.53, 3.70]
+    );
+  }
+
+  // 6c. Authentic Russian ZSh-7 glossy white flight helmet with side ear-cups & brow visor housing!
+  const helmY = pY + 0.495;
+  const helmZ = pZ + 0.125;
+  const helmetShell = new THREE.SphereGeometry(0.154, 24, 16);
+  addToBucket(tubBuckets, 'ordnanceWhite', helmetShell, [pX, helmY, helmZ], [-0.06, 0, 0], [0.92, 1.03, 1.08]);
+
+  // Sculpted ZSh-7 side acoustic ear-cup fairings & upper visor cover brow ridge
+  for (const side of [-1, 1]) {
+    const earCup = new THREE.SphereGeometry(0.058, 14, 10);
+    addToBucket(tubBuckets, 'ordnanceWhite', earCup, [pX + side * 0.122, helmY - 0.015, helmZ - 0.005], null, [0.58, 1.12, 1.15]);
+  }
+  const browHousing = new THREE.SphereGeometry(0.160, 18, 10, 0, Math.PI, 0.22, 0.54);
+  const browSolid = solidifyShell(browHousing, 0.010);
+  addToBucket(tubBuckets, 'ordnanceWhite', browSolid, [pX, helmY + 0.012, helmZ + 0.006], [-0.14, 0, 0]);
+  browHousing.dispose();
+
+  // Inner dark pilot balaclava/face recess behind lowered smoked visor
+  const faceInner = new THREE.SphereGeometry(0.132, 16, 12);
+  addToBucket(tubBuckets, 'darkMetal', faceInner, [pX, helmY - 0.015, helmZ + 0.025], null, [0.88, 0.96, 0.92]);
+
+  // Sleek dark lowered smoked ZSh-7 visor (solidified curved visor tilted down cleanly over eyes!)
+  const visorOpen = new THREE.SphereGeometry(0.163, 18, 12, 0, Math.PI, 0.54, 0.66);
+  const visorSolid = solidifyShell(visorOpen, 0.007);
+  addToBucket(tubBuckets, 'canopyGlass', visorSolid, [pX, helmY - 0.006, helmZ + 0.014], [0.06, 0, 0]);
   visorOpen.dispose();
 
-  const oxyMask = new THREE.ConeGeometry(0.064, 0.11, 20);
-  oxyMask.rotateX(Math.PI * 0.5 + 0.25);
-  addToBucket(tubBuckets, 'darkMetal', oxyMask, [pX, pY + 0.42, pZ + 0.26]);
+  // Contoured KM-34 oxygen mask + twin titanium cheek bayonet clips + corrugated hose
+  const oxyMask = new THREE.CylinderGeometry(0.036, 0.064, 0.115, 20);
+  oxyMask.rotateX(Math.PI * 0.5 + 0.26);
+  addToBucket(tubBuckets, 'darkMetal', oxyMask, [pX, helmY - 0.072, helmZ + 0.138]);
+
+  for (const side of [-1, 1]) {
+    const clip = makeBeveledExtrude([[-0.012, -0.010], [0.012, -0.010], [0.012, 0.010], [-0.012, 0.010]], 0.048, 0.002, 1, 4);
+    addToBucket(tubBuckets, 'titanium', clip, [pX + side * 0.088, helmY - 0.064, helmZ + 0.095], [0, side * 0.55, 0]);
+  }
 
   const hoseCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(pX, pY + 0.38, pZ + 0.29),
-    new THREE.Vector3(pX + 0.08, pY + 0.24, pZ + 0.28),
-    new THREE.Vector3(pX + 0.14, pY + 0.16, pZ + 0.18)
+    new THREE.Vector3(pX, helmY - 0.105, helmZ + 0.185),
+    new THREE.Vector3(pX + 0.065, pY + 0.25, pZ + 0.285),
+    new THREE.Vector3(pX + 0.115, pY + 0.14, pZ + 0.235)
   ]);
-  addToBucket(tubBuckets, 'darkMetal', new THREE.TubeGeometry(hoseCurve, 16, 0.016, 12, false));
+  addToBucket(tubBuckets, 'darkMetal', new THREE.TubeGeometry(hoseCurve, 14, 0.015, 10, false));
 
   // ---------------------------------------------------------------------------
-  // 7. MERGE BUCKETS BY MATERIAL (7 tub meshes + 4 lid meshes = 11 draw calls total!)
+  // 7. MERGE BUCKETS BY MATERIAL (8 tub meshes + 4 lid meshes = 12 draw calls total!)
   // ---------------------------------------------------------------------------
   const edgeLines = [];
   function finalizeBuckets(bucketMap, parent, prefix, specList) {
@@ -2382,7 +2522,8 @@ function buildCockpit(ctx) {
     ['cockpitPanel', mats.cockpitPanel, false, null],
     ['hudGlass', mats.hudGlass, false, null],
     ['canopyGlass', mats.canopyGlass, 32, 36],
-    ['ordnanceOlive', mats.ordnanceOlive, false, null]
+    ['ordnanceOlive', mats.ordnanceOlive, false, null],
+    ['ordnanceWhite', mats.ordnanceWhite, false, null]
   ]);
 
   finalizeBuckets(lidBuckets, canopyPivot, 'cockpit_lid', [
@@ -2425,7 +2566,7 @@ function buildCockpit(ctx) {
 //   - Wingtip airbrake pods (14.36 m exact wingspan) with aft internal hydraulic actuator core
 //   - Under-pod landing/taxi lights with solidified anti-glare shields + port/starboard ANO nav lights
 //   - Flush-offset fuel filler caps, access hatches & 10 machined pylon hardpoint pads
-// QA_BUDGET: tris=18196 meshes=8
+// QA_BUDGET: tris=18676 meshes=8
 // =============================================================================
 
 
@@ -2444,12 +2585,12 @@ function makeWingSectionRing(st, halfSegs = 22) {
     const xNorm = xStart + (xEnd - xStart) * u;
     const { yt, yc } = evalAirfoilPoint(xNorm, thickness, camber, 0.42);
     let yThick = yt;
-    // Smooth rounded bullnose at trimmed front/rear spar cove boundaries
-    if (xStart > 0.001 && u < 0.09) {
-      yThick *= Math.sin((u / 0.09) * Math.PI * 0.5);
+    // Smooth rounded bullnose at trimmed front/rear spar cove boundaries (recessed cleanly inside retracted mech!)
+    if (xStart > 0.001 && u < 0.11) {
+      yThick *= Math.sin((u / 0.11) * Math.PI * 0.5) * 0.90;
     }
-    if (xEnd < 0.999 && u > 0.92) {
-      yThick *= Math.sin(((1.0 - u) / 0.08) * Math.PI * 0.5);
+    if (xEnd < 0.999 && u > 0.86) {
+      yThick *= Math.sin(((1.0 - u) / 0.14) * Math.PI * 0.5) * 0.88;
     }
     const localZ = -xNorm * chord;
     const localY = (yc + sign * yThick) * chord;
@@ -2595,27 +2736,33 @@ function buildWings(ctx) {
   }
 
   // ---------------------------------------------------------------------------
-  // 1. PRIMARY TsAGI SR-16 WING STRUCTURE (4 seamless spanwise assemblies per side)
+  // 1. PRIMARY TsAGI SR-16 WING STRUCTURE (watertight coves — zero underwing sky leaks!)
   // ---------------------------------------------------------------------------
-  // 1a. Embedded wing root (x = 0.52 -> 1.46, full 100% chord, merges into fuselage shoulder)
-  const rootPanelR = loftWingPanel(0.52, 1.46, 6, false, 0.0, 1.0, 20);
+  // 1a. Embedded wing root (x = 0.52 -> 1.48, full 100% chord, merges into fuselage shoulder)
+  const rootPanelR = loftWingPanel(0.52, 1.48, 6, false, 0.0, 1.0, 20);
   addSymmetric(rootPanelR, 'airframe');
 
-  // 1b. Inboard main torsion box (x = 1.44 -> 3.68, NO dogtooth, slat/flap coves 0.115..0.762)
-  const inBoxR = loftWingPanel(1.44, WING.dogtoothX, 11, false, 0.115, 0.762, 20);
+  // 1b. Inboard main torsion box (x = 1.44 -> 3.68, NO dogtooth, watertight coves 0.065..0.805)
+  const inBoxR = loftWingPanel(1.44, WING.dogtoothX, 11, false, 0.065, 0.805, 20);
   addSymmetric(inBoxR, 'airframe');
 
-  // 1c. Outboard main torsion box (x = 3.68 -> 6.87, WITH +0.11 m dogtooth, coves 0.125..0.768)
-  const outBoxR = loftWingPanel(WING.dogtoothX, 6.87, 13, true, 0.125, 0.768, 20);
+  // 1c. Outboard main torsion box (x = 3.68 -> 6.87, WITH +0.11 m dogtooth, watertight coves 0.070..0.818)
+  const outBoxR = loftWingPanel(WING.dogtoothX, 6.87, 13, true, 0.070, 0.818, 20);
   addSymmetric(outBoxR, 'airframe');
 
   // 1d. Wingtip pod root closure (x = 6.84 -> 6.98, full chord entering wingtip pod)
   const tipClosureR = loftWingPanel(6.84, 6.98, 3, true, 0.0, 1.0, 18);
   addSymmetric(tipClosureR, 'airframe');
 
-  // 1e. Internal metallic front/rear spar web cove liners (visible when slats/flaps deploy!)
-  const inSparR = loftWingPanel(1.46, WING.dogtoothX - 0.01, 6, false, 0.100, 0.128, 10);
-  const outSparR = loftWingPanel(WING.dogtoothX + 0.01, 6.85, 7, true, 0.110, 0.138, 10);
+  // 1e. Inter-surface full-chord structural divider ribs closing gaps between flaps & aileron!
+  const flapDividerR = loftWingPanel(3.15, 3.21, 2, false, 0.72, 0.99, 10);
+  const ailDividerR = loftWingPanel(4.85, 4.93, 2, true, 0.72, 0.99, 10);
+  addSymmetric(flapDividerR, 'airframe');
+  addSymmetric(ailDividerR, 'airframe');
+
+  // 1f. Internal metallic front & rear spar cove web liners (visible when slats/flaps deploy!)
+  const inSparR = loftWingPanel(1.46, WING.dogtoothX - 0.01, 6, false, 0.060, 0.115, 10);
+  const outSparR = loftWingPanel(WING.dogtoothX + 0.01, 6.85, 7, true, 0.065, 0.120, 10);
   addSymmetric(inSparR, 'titanium');
   addSymmetric(outSparR, 'titanium');
 
@@ -3236,17 +3383,18 @@ function buildWingMech(ctx) {
     }));
 
     // Pair of streamlined underwing flap track canoe fairings per section (4 per wing = 8 total!)
+    // Strictly slung beneath wingBottomY with downward-sloped aft tail clearing 40-deg deployed flaps!
     for (const tf of fsec.trackFracs) {
       const tx = fsec.x0 + (fsec.x1 - fsec.x0) * tf;
       const base = evalWingAt(tx, false);
-      const zTe = base.leadZ - base.chord;
-      const yBot = wingBottomY(tx) - 0.036;
-      const canoeLen = base.chord * 0.44;
+      const zHinge = base.leadZ - base.chord * (1.0 - fsec.chordFrac);
+      const yBot = wingBottomY(tx);
+      const canoeLen = base.chord * 0.36;
       const canoeKey = [
-        { z: zTe + canoeLen * 0.92, cx: tx, cy: yBot + 0.030, rx: 0.010, ryTop: 0.010, ryBot: 0.010, sTop: 2.0, sBot: 2.0 },
-        { z: zTe + canoeLen * 0.62, cx: tx, cy: yBot + 0.005, rx: 0.046, ryTop: 0.045, ryBot: 0.052, sTop: 2.2, sBot: 2.4 },
-        { z: zTe + canoeLen * 0.25, cx: tx, cy: yBot - 0.002, rx: 0.042, ryTop: 0.042, ryBot: 0.048, sTop: 2.2, sBot: 2.4 },
-        { z: zTe - canoeLen * 0.14, cx: tx, cy: yBot + 0.014, rx: 0.012, ryTop: 0.014, ryBot: 0.014, sTop: 2.0, sBot: 2.0 }
+        { z: zHinge + canoeLen * 0.72, cx: tx, cy: yBot - 0.012, rx: 0.010, ryTop: 0.010, ryBot: 0.010, sTop: 2.0, sBot: 2.0 },
+        { z: zHinge + canoeLen * 0.36, cx: tx, cy: yBot - 0.046, rx: 0.044, ryTop: 0.036, ryBot: 0.048, sTop: 2.2, sBot: 2.4 },
+        { z: zHinge - canoeLen * 0.04, cx: tx, cy: yBot - 0.095, rx: 0.038, ryTop: 0.030, ryBot: 0.042, sTop: 2.2, sBot: 2.4 },
+        { z: zHinge - canoeLen * 0.38, cx: tx, cy: yBot - 0.165, rx: 0.012, ryTop: 0.012, ryBot: 0.014, sTop: 2.0, sBot: 2.0 }
       ];
       const canoeR = loftRingsArcLengthUV(
         resampleStationsCatmullRom(canoeKey, 8).map((st) => makeSuperellipseRing(st, 14)),
@@ -3254,9 +3402,10 @@ function buildWingMech(ctx) {
       );
       addStaticSymmetric(canoeR, staticFairings);
 
-      // Titanium internal track hinge arm protruding from canoe aft slot
-      const armR = makeBeveledPanel(0.022, 0.048, canoeLen * 0.36, 0.005, 1);
-      armR.translate(tx, yBot + 0.018, zTe + canoeLen * 0.24);
+      // Titanium internal track hinge arm tucked cleanly inside the downward-sloped canoe
+      const armR = makeBeveledPanel(0.020, 0.036, canoeLen * 0.34, 0.005, 1);
+      armR.rotateX(-0.34);
+      armR.translate(tx, yBot - 0.088, zHinge - canoeLen * 0.06);
       addStaticSymmetric(armR, staticHardware);
     }
   }
@@ -3614,7 +3763,7 @@ function buildWingMech(ctx) {
 //     and twin generator cooling scoops at base of vertical tail fin
 //   - Convergent exhaust nozzles pitched DOWN 2.5 deg with 32 mm annular cooling ejector
 //     gap, 40 overlapping nozzle petals (20/side InstancedMesh) & R-195 central tailcones
-// QA_BUDGET: tris=19400 meshes=10
+// QA_BUDGET: tris=19400 meshes=11
 // =============================================================================
 
 
@@ -3630,6 +3779,7 @@ function buildEngines(ctx) {
     airframeBelly: [],
     accentPanel: [],
     titanium: [],
+    ordnanceAlum: [],
     burntExhaust: [],
     darkMetal: [],
     exhaustGlow: []
@@ -3705,17 +3855,17 @@ function buildEngines(ctx) {
   });
   addSymmetric(nacelleR, 'airframe');
 
-  // Dark internal compressor backing bulkhead closing rear of intake duct at z = +0.72
-  const ductBackR = new THREE.CylinderGeometry(0.325, 0.325, 0.04, 24);
+  // Opaque oversized dark backing bulkhead directly behind compressor face (seals 100% of duct perimeter — zero sky leak!)
+  const ductBackR = new THREE.CylinderGeometry(0.405, 0.405, 0.22, 24);
   ductBackR.rotateX(Math.PI * 0.5);
-  ductBackR.translate(1.230, cyBase, 0.72);
+  ductBackR.translate(1.248, cyBase, 1.06);
   addSymmetric(ductBackR, 'darkMetal');
 
-  // Metallic anti-ice leading-edge intake collar ring (offset +0.005 m proud of lip)
+  // Metallic anti-ice leading-edge intake collar ring wrapping seamlessly inside & outside lip
   const collarStations = [
-    { z: zIn + 0.044, cx: 1.275, cy: cyBase, rx: 0.312, ryTop: 0.376, ryBot: 0.365, sTop: 2.31, sBot: 2.31, cantRad: cant },
-    { z: zIn + 0.061, cx: 1.275, cy: cyBase, rx: 0.324, ryTop: 0.391, ryBot: 0.379, sTop: 2.33, sBot: 2.33, cantRad: cant },
-    { z: zIn + 0.025, cx: 1.275, cy: cyBase, rx: 0.344, ryTop: 0.410, ryBot: 0.398, sTop: 2.38, sBot: 2.38, cantRad: cant },
+    { z: zIn - 0.040, cx: 1.274, cy: cyBase, rx: 0.288, ryTop: 0.350, ryBot: 0.339, sTop: 2.28, sBot: 2.28, cantRad: cant },
+    { z: zIn + 0.060, cx: 1.275, cy: cyBase, rx: 0.322, ryTop: 0.389, ryBot: 0.377, sTop: 2.33, sBot: 2.33, cantRad: cant },
+    { z: zIn + 0.025, cx: 1.275, cy: cyBase, rx: 0.343, ryTop: 0.409, ryBot: 0.397, sTop: 2.38, sBot: 2.38, cantRad: cant },
     { z: zIn - 0.140, cx: 1.272, cy: cyBase, rx: 0.362, ryTop: 0.422, ryBot: 0.410, sTop: 2.38, sBot: 2.40, cantRad: cant * 0.72 }
   ];
   const collarR = loftRingsArcLengthUV(
@@ -3825,21 +3975,21 @@ function buildEngines(ctx) {
   // 4. COMPRESSOR SPINNERS + 56 TWISTED BLADES (28/ENGINE VIA 2 INSTANCEDMESHES!)
   // ---------------------------------------------------------------------------
   const bladeCount = ENGINES.compressorBlades; // 28 >= 24 spec!
-  const compZ = 0.86;
-  const compX = 1.235;
+  const compZ = 1.24;
+  const compX = 1.250;
 
-  // Aerodynamic conical spinner dome + stator hub ring (in titanium bucket)
+  // High-contrast bright metallic conical spinner dome against dark rear compressor bulkhead
   const spinnerPts = [
-    new THREE.Vector2(0.112, -0.040),
-    new THREE.Vector2(0.112,  0.000),
-    new THREE.Vector2(0.088,  0.090),
-    new THREE.Vector2(0.042,  0.160),
-    new THREE.Vector2(0.001,  0.195)
+    new THREE.Vector2(0.114, -0.040),
+    new THREE.Vector2(0.114,  0.000),
+    new THREE.Vector2(0.090,  0.095),
+    new THREE.Vector2(0.044,  0.168),
+    new THREE.Vector2(0.001,  0.205)
   ];
   const spinnerR = new THREE.LatheGeometry(spinnerPts, 24);
   spinnerR.rotateX(Math.PI * 0.5);
   spinnerR.translate(compX, cyBase, compZ);
-  addSymmetric(spinnerR, 'titanium');
+  addSymmetric(spinnerR, 'ordnanceAlum');
 
   // Single twisted airfoil compressor blade geometry (shared by both rotor InstancedMeshes!)
   const bladePts = [
@@ -4025,6 +4175,7 @@ function buildEngines(ctx) {
     ['airframeBelly', mats.airframeBelly, 28, 34],
     ['accentPanel', mats.accentPanel, 28, 32],
     ['titanium', mats.titanium, false, 30],
+    ['ordnanceAlum', mats.ordnanceAlum, false, 30],
     ['burntExhaust', mats.burntExhaust, 32, 32],
     ['darkMetal', mats.darkMetal, false, 30],
     ['exhaustGlow', mats.exhaustGlow, false, null]
@@ -5622,10 +5773,10 @@ function buildDetails(ctx) {
       place(hingeStrap, 'accentPanel', [ng.pos[0] + s * (ng.width * 0.52), ng.pos[1] - 0.014, ng.pos[2] + dz]);
     }
   }
-  // Main gear bay door exterior hinge straps (2.51 m track)
+  // Main gear bay door exterior hinge straps bolted dead-flush onto fuselage lower chine rim
   for (const side of [-1, 1]) {
-    for (const dz of [-0.42, 0.0, 0.42]) {
-      place(hingeStrap, 'accentPanel', [side * (mg.xAbs + mg.width * 0.46), -0.71, mg.z + dz]);
+    for (const dz of [-0.38, 0.0, 0.38]) {
+      place(hingeStrap, 'accentPanel', [side * 0.775, -0.605, mg.z + dz], [0, 0, side * 0.42]);
     }
   }
   hingeStrap.dispose();

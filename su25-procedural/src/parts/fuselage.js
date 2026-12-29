@@ -8,7 +8,7 @@
 //   - Asymmetric starboard-offset nose gear bay (+0.18 m) + main gear bay doors (2.51 m track)
 //   - Recessed 3-section built-in boarding ladder on port flank aft of cockpit
 //   - Beveled avionics hatches (normal-offset >= 0.007 m) + InstancedMesh structural fasteners
-// QA_BUDGET: tris=23836 meshes=8
+// QA_BUDGET: tris=23836 meshes=7
 // =============================================================================
 import * as THREE from 'three';
 import {
@@ -105,17 +105,17 @@ export function buildFuselage(ctx) {
   );
   buckets.accentPanel.push(spineGeo);
 
-  // Dielectric radio-transparent nose cap fairing & dorsal flush antenna panel (+0.006 m normal offset)
-  const noseDielectricKey = [
+  // Flush-molded Klen-PS nose cap fairing (fuselage color, NOT green!) & dorsal flush antenna panel
+  const noseCapKey = [
     { z: 6.96, cy: -0.33, rx: 0.11, ryTop: 0.09, ryBot: 0.03, sTop: 2.0, sBot: 2.2 },
     { z: 6.66, cy: -0.30, rx: 0.29, ryTop: 0.19, ryBot: 0.04, sTop: 2.1, sBot: 2.2 },
     { z: 6.32, cy: -0.26, rx: 0.43, ryTop: 0.26, ryBot: 0.04, sTop: 2.2, sBot: 2.2 }
   ];
-  const noseDieRings = resampleStationsCatmullRom(noseDielectricKey, 12).map((st) => makeSuperellipseRing(st, 28));
-  buckets.dielectricGreen.push(
-    loftRingsArcLengthUV(noseDieRings, { closeFront: true, closeBack: true, uvScaleU: 0.5, uvScaleV: 0.5 })
+  const noseCapRings = resampleStationsCatmullRom(noseCapKey, 12).map((st) => makeSuperellipseRing(st, 28));
+  buckets.airframe.push(
+    loftRingsArcLengthUV(noseCapRings, { closeFront: true, closeBack: true, uvScaleU: 0.5, uvScaleV: 0.5 })
   );
-  place(makeBeveledPanel(0.24, 0.024, 0.52, 0.008, 1), 'dielectricGreen', [0, 1.032, -0.85]);
+  place(makeBeveledPanel(0.24, 0.024, 0.52, 0.008, 1), 'accentPanel', [0, 1.032, -0.85]);
 
   // ---------------------------------------------------------------------------
   // 3. KLEN-PS CHISELED LASER RANGEFINDER OPTIC + HINGED NOSECONE SEAM & LATCHES
@@ -235,13 +235,13 @@ export function buildFuselage(ctx) {
       [0, 0, dSign * 0.08]
     );
   }
-  // Main landing gear bay doors (track 2.51 m, wheelbase 3.57 m)
+  // Main landing gear bay doors tucked flush into lower fuselage/nacelle chine (zero floating overhang!)
   const mgL = SOCKETS.main_gear_L;
-  const mgW = FUSELAGE_FEATURES.mainGearBays.width;
-  const mgLen = FUSELAGE_FEATURES.mainGearBays.length;
-  const mainDoorR = makeBeveledPanel(mgW, 0.030, mgLen, 0.009, 1);
-  mainDoorR.rotateZ(-0.22);
-  mainDoorR.translate(-mgL[0] * 0.72, mgL[1] - 0.06, mgL[2]);
+  const mgW = FUSELAGE_FEATURES.mainGearBays.width * 0.82;
+  const mgLen = FUSELAGE_FEATURES.mainGearBays.length * 0.92;
+  const mainDoorR = makeBeveledPanel(mgW, 0.024, mgLen, 0.007, 1);
+  mainDoorR.rotateZ(0.42); // exact tangent to hull lower chine at x=0.50..0.78!
+  mainDoorR.translate(0.64, -0.675, mgL[2]);
   buckets.airframeBelly.push(mainDoorR);
   buckets.airframeBelly.push(mirrorGeometryX(mainDoorR));
 

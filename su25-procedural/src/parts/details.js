@@ -278,10 +278,10 @@ export function buildDetails(ctx) {
       place(hingeStrap, 'accentPanel', [ng.pos[0] + s * (ng.width * 0.52), ng.pos[1] - 0.014, ng.pos[2] + dz]);
     }
   }
-  // Main gear bay door exterior hinge straps (2.51 m track)
+  // Main gear bay door exterior hinge straps bolted dead-flush onto fuselage lower chine rim
   for (const side of [-1, 1]) {
-    for (const dz of [-0.42, 0.0, 0.42]) {
-      place(hingeStrap, 'accentPanel', [side * (mg.xAbs + mg.width * 0.46), -0.71, mg.z + dz]);
+    for (const dz of [-0.38, 0.0, 0.38]) {
+      place(hingeStrap, 'accentPanel', [side * 0.775, -0.605, mg.z + dz], [0, 0, side * 0.42]);
     }
   }
   hingeStrap.dispose();
